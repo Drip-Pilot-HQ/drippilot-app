@@ -1,7 +1,5 @@
-// import { APITokens } from "@/components/account/api-keys/APITokens";
-import { notFound } from "next/navigation";
+import { APITokens } from "@/components/account/api-keys/APITokens";
 
 export default function TokensPage() {
-  // return <APITokens />;
-  return notFound();
+  return <APITokens />;
 }

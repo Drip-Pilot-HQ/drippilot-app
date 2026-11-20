@@ -2,7 +2,7 @@
 
 import { AppLayout } from "./AppLayout";
 import { useAuthStore } from "@/store/client/useAuthStore";
-import { Settings, Layers, BarChart2, LayoutDashboard } from "lucide-react";
+import { Settings, Layers, BarChart2, LayoutDashboard, Key } from "lucide-react";
 import type { NavGroup, UserProfile } from "@/types/layout";
 
 const navGroups: NavGroup[] = [
@@ -11,7 +11,7 @@ const navGroups: NavGroup[] = [
       { name: "Workspaces", href: "/account/workspaces", icon: Layers },
       { name: "Analytics", href: "/account/analytics", icon: LayoutDashboard },
       { name: "Profile", href: "/account/profile", icon: Settings },
-      // { name: "API Tokens", href: "/account/tokens", icon: Key },
+      { name: "API Tokens", href: "/account/tokens", icon: Key },
       { name: "Sales Dashboard", href: "/account/referral", icon: BarChart2 },
     ],
   },
