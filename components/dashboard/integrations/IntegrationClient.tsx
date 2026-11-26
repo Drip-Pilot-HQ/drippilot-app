@@ -187,7 +187,7 @@ export function IntegrationClient() {
           onClose={() => setSecretReveal(null)}
           secret={secretReveal.secret}
           webhookName={secretReveal.name}
-          webhookUrl={`${apiUrl}/sources/${secretReveal.slug}`}
+          webhookUrl={`${apiUrl}/lead-sources/webhook/${secretReveal.slug}`}
         />
       )}
     </div>
