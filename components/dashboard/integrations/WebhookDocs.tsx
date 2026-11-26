@@ -145,7 +145,7 @@ const CURL_EXAMPLE = `curl -X POST "https://api.drippilot.com/v1/lead-sources/we
     ]
   }'`;
 
-function CodeBlock({ code, lang = "json" }: { code: string; lang?: string }) {
+export function CodeBlock({ code, lang = "json" }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
