@@ -34,6 +34,11 @@ export interface Lead {
   address?: string;
   tags: string[];
   leadStatus: LeadStatus;
+  /** Status before the most recent change; null if it has not changed since this was tracked. */
+  previousStatus?: LeadStatus | null;
+  statusChangedAt?: string | null;
+  conversationSummary?: string | null;
+  conversationSummaryUpdatedAt?: string | null;
   enrolledCampaigns?: EnrolledCampaignSummary[];
   campaignHistory?: CampaignHistoryItem[];
   createdAt: string;

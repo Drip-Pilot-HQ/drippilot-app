@@ -16,6 +16,7 @@ import { WebhookForm } from "./WebhookForm";
 import { SecretRevealModal } from "./SecretRevealModal";
 import { WebhookDocs } from "./WebhookDocs";
 import { IntegrationPlatforms } from "./IntegrationPlatforms";
+import { OutboundWebhooksSection } from "./OutboundWebhooksSection";
 
 interface SecretRevealState {
   secret: string;
@@ -179,6 +180,9 @@ export function IntegrationClient() {
 
       {/* ── Integration Docs ── */}
       <WebhookDocs />
+
+      {/* ── Outbound Webhooks (hidden unless enabled for this workspace) ── */}
+      <OutboundWebhooksSection />
 
       {/* ── Secret Reveal Modal ── */}
       {secretReveal && (
