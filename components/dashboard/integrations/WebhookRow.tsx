@@ -61,7 +61,7 @@ export function WebhookRow({
   const deleteMutation = useDeleteLeadSourceMutation();
   const regenerateMutation = useRegenerateSecretMutation();
   const updateMutation = useUpdateLeadSourceMutation();
-  const { data: members = [] } = useMembersQuery();
+  const { data: members = [] } = useMembersQuery(isOwnerOrAdmin);
   const confirm = useConfirm();
 
   const webhookUrl = `${process.env.NEXT_PUBLIC_API_URL || ""}/lead-sources/webhook/${source.slug}`;

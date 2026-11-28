@@ -96,7 +96,7 @@ const PAYLOAD_EXAMPLE = `{
       "createdAt": "2026-11-01T09:00:00.000Z",
       "updatedAt": "2026-11-24T10:15:00.000Z"
     },
-    "conversationSummary": "Jane wants a 3-bed home within 60 days and is pre-approved for $450k. Marked hot after asking to book a viewing."
+    "conversationSummary": "Jane replied that she is looking for a 3-bedroom home in Austin and is pre-approved for \$450k. She asked about homes near good schools and wants to move within 60 days. She asked to book a viewing for Saturday morning."
   }
 }`;
 
