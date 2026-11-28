@@ -188,7 +188,7 @@ export function OutboundWebhookForm({
               <label
                 key={value}
                 className={cn(
-                  "inline-flex items-center gap-2 px-3.5 h-9 rounded-xl border text-sm font-medium cursor-pointer select-none transition-colors",
+                  "relative inline-flex items-center gap-2 px-3.5 h-9 rounded-xl border text-sm font-medium cursor-pointer select-none transition-colors",
                   checked
                     ? STATUS_STYLES[value]
                     : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50",
