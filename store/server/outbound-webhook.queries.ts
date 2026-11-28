@@ -11,38 +11,12 @@ import {
 } from "@/types/outbound-webhook";
 
 const KEYS = {
-  availability: ["outbound-webhooks", "availability"] as const,
   list: ["outbound-webhooks", "list"] as const,
   deliveries: (id: string, status: DeliveryStatus | "all", page: number) =>
     ["outbound-webhooks", "deliveries", id, status, page] as const,
 };
 
-/**
- * Whether the feature is enabled for the active workspace. Any non-2xx answer
- * (including an older backend without this route) is treated as "off" and does
- * not surface an error toast, so the section simply stays hidden.
- */
-export const useOutboundWebhooksAvailabilityQuery = () => {
-  return useQuery({
-    queryKey: KEYS.availability,
-    queryFn: async () => {
-      const response = await apiClient.get<{ enabled: boolean }>(
-        "/outbound-webhooks/availability",
-        {
-          validateStatus: () => true,
-        },
-      );
-      return (
-        response.status >= 200 &&
-        response.status < 300 &&
-        response.data?.enabled === true
-      );
-    },
-    staleTime: 5 * 60_000,
-  });
-};
-
-export const useOutboundWebhooksQuery = (enabled: boolean) => {
+export const useOutboundWebhooksQuery = () => {
   return useQuery({
     queryKey: KEYS.list,
     queryFn: async () => {
@@ -50,7 +24,6 @@ export const useOutboundWebhooksQuery = (enabled: boolean) => {
         await apiClient.get<OutboundWebhook[]>("/outbound-webhooks");
       return data;
     },
-    enabled,
   });
 };
 

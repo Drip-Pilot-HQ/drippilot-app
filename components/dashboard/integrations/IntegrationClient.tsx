@@ -181,7 +181,7 @@ export function IntegrationClient() {
       {/* ── Integration Docs ── */}
       <WebhookDocs />
 
-      {/* ── Outbound Webhooks (hidden unless enabled for this workspace) ── */}
+      {/* ── Outbound Webhooks ── */}
       <OutboundWebhooksSection />
 
       {/* ── Secret Reveal Modal ── */}

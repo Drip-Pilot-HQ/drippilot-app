@@ -6,7 +6,6 @@ import { Button } from "@/components/branding/Button";
 import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 import {
   useCreateOutboundWebhookMutation,
-  useOutboundWebhooksAvailabilityQuery,
   useOutboundWebhooksQuery,
 } from "@/store/server/outbound-webhook.queries";
 import {
@@ -26,18 +25,16 @@ interface CreatedSecretState {
 
 /**
  * Outbound webhooks (lead.status_changed) on the Integrations page.
- * Same layout as the inbound section in IntegrationClient. Renders nothing unless
- * the backend reports the feature as enabled for the active workspace.
+ * Same layout as the inbound section in IntegrationClient.
  */
 export function OutboundWebhooksSection() {
   const { isOwnerOrAdmin } = useWorkspaceRole();
-  const { data: isEnabled = false } = useOutboundWebhooksAvailabilityQuery();
   const {
     data: webhooks = [],
     isLoading,
     isError,
     refetch,
-  } = useOutboundWebhooksQuery(isEnabled);
+  } = useOutboundWebhooksQuery();
   const createMutation = useCreateOutboundWebhookMutation();
 
   const [isCreating, setIsCreating] = useState(false);
@@ -48,8 +45,6 @@ export function OutboundWebhooksSection() {
   const [createdSecret, setCreatedSecret] = useState<CreatedSecretState | null>(
     null,
   );
-
-  if (!isEnabled) return null;
 
   const handleStartCreate = () => {
     setIsCreating(true);
