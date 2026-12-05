@@ -1,9 +1,9 @@
-import { LeadStatus } from './lead';
+import { LeadStatus } from "./lead";
 
 export interface SourceRuleCondition {
   tags?: string[];
   leadStatus?: LeadStatus;
-  matchMode?: 'AND' | 'OR';
+  matchMode?: "AND" | "OR";
 }
 
 export interface SourceRuleAction {
@@ -23,6 +23,9 @@ export interface LeadSource {
   isActive: boolean;
   rules: SourceRule[];
   defaultAssigneeId: string | null;
+  /** Leads this source sent that were not added because the contact opted out. */
+  suppressedSkipCount?: number;
+  lastSuppressedSkipAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

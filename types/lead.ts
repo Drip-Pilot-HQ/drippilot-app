@@ -15,9 +15,9 @@ export interface EnrolledCampaignSummary {
 export interface CampaignHistoryItem {
   campaignId: string;
   campaignName: string;
-  campaignStatus: 'active' | 'paused' | 'draft';
+  campaignStatus: "active" | "paused" | "draft";
   lastStepNumber: number;
-  status: 'success' | 'skipped' | 'failed';
+  status: "success" | "skipped" | "failed";
   logMessage: string | null;
   executedAt: string | null;
 }
@@ -102,4 +102,24 @@ export interface PaginatedLeadsResponse {
     hasNext: boolean;
     hasPrev: boolean;
   };
+}
+
+/** A CSV row skipped because the contact opted out (on the workspace suppression list). */
+export interface SuppressedImportRow {
+  /** 1-based data row number in the file (header excluded). */
+  row: number;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface ImportLeadsResult {
+  success: boolean;
+  totalRows: number;
+  processedCount: number;
+  skippedCount: number;
+  insertedCount: number;
+  suppressedCount?: number;
+  suppressedRows?: SuppressedImportRow[];
+  suppressedRowsTruncated?: boolean;
+  message: string;
 }

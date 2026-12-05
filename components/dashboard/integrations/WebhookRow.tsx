@@ -15,6 +15,7 @@ import {
   UserRound,
   ChevronDown,
   ChevronUp,
+  ShieldOff,
 } from "lucide-react";
 import { LeadSource, SourceRule } from "@/types/lead-source";
 import { Campaign } from "@/types/campaign";
@@ -187,6 +188,21 @@ export function WebhookRow({
                   <span className="truncate">
                     {getMemberDisplayName(assignee)}
                   </span>
+                </span>
+              )}
+              {(source.suppressedSkipCount ?? 0) > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 text-rose-500"
+                  title={
+                    source.lastSuppressedSkipAt
+                      ? `Last skipped ${formatDistanceToNow(new Date(source.lastSuppressedSkipAt), { addSuffix: true })}`
+                      : undefined
+                  }
+                  data-testid="lead-source-suppressed-skips"
+                >
+                  <ShieldOff className="w-3 h-3" />
+                  {source.suppressedSkipCount} opted-out contact
+                  {source.suppressedSkipCount !== 1 ? "s" : ""} skipped
                 </span>
               )}
               <span className="hidden sm:inline">

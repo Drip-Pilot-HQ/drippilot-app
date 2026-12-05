@@ -9,6 +9,7 @@ import {
   PaginatedLeadsResponse,
   AssignLeadDto,
   BulkAssignLeadsDto,
+  ImportLeadsResult,
 } from "@/types/lead";
 import { useViewMode } from "@/lib/hooks/use-view-mode";
 
@@ -143,11 +144,15 @@ export const useImportLeadsMutation = () => {
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append("file", file);
-      const { data } = await apiClient.post("/leads/import", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
+      const { data } = await apiClient.post<ImportLeadsResult>(
+        "/leads/import",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
         },
-      });
+      );
       return data;
     },
     onSuccess: () => {
