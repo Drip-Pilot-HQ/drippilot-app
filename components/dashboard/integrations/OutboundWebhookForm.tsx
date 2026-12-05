@@ -269,6 +269,9 @@ export function OutboundWebhookForm({
               </span>
             </span>
           </label>
+          <p className="text-[11px] text-slate-400 pl-8">
+            Final acknowledgment language subject to legal approval.
+          </p>
           {touched && acknowledgmentError && (
             <p className="text-xs text-rose-500">{acknowledgmentError}</p>
           )}
