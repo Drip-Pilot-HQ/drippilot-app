@@ -134,7 +134,9 @@ export function OutboundDeliveryLog({
                   <th className="px-3 py-2 font-medium">Attempts</th>
                   <th className="px-3 py-2 font-medium">Time</th>
                   {canRedeliver && (
-                    <th className="px-3 py-2 font-medium sr-only">Actions</th>
+                    <th className="px-3 py-2 font-medium">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   )}
                 </tr>
               </thead>

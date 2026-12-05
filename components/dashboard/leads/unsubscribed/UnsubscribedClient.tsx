@@ -241,91 +241,98 @@ export function UnsubscribedClient() {
         <>
           <div
             className={cn(
-              "bg-white border border-slate-200 rounded-2xl overflow-x-auto transition-opacity",
+              "bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden transition-opacity",
               isFetching && "opacity-70",
             )}
           >
-            <table className="w-full text-sm" data-testid="unsubscribed-table">
-              <thead>
-                <tr className="text-left text-[11px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Channel</th>
-                  <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3">Opted out</th>
-                  <th className="px-4 py-3">Status</th>
-                  {isOwnerOrAdmin && (
-                    <th className="px-4 py-3 sr-only">Actions</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {data.data.map((s) => (
-                  <tr
-                    key={s.id}
-                    className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50"
-                    data-testid="unsubscribed-row"
-                  >
-                    <td className="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">
-                      {displayName(s)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap font-mono text-xs">
-                      {s.phone ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {s.email ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
-                      {SUPPRESSION_CHANNEL_LABELS[s.channel]}
-                    </td>
-                    <td
-                      className="px-4 py-3 text-slate-600 whitespace-nowrap"
-                      title={
-                        s.matchedKeyword
-                          ? `Matched: "${s.matchedKeyword}"`
-                          : undefined
-                      }
-                    >
-                      {SUPPRESSION_SOURCE_LABELS[s.source]}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
-                      {format(new Date(s.optedOutAt), "d MMM yyyy, HH:mm")}
-                    </td>
-                    <td className="px-4 py-3">
-                      {s.status === "active" ? (
-                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-600 border border-rose-100">
-                          Active
-                        </span>
-                      ) : (
-                        <span
-                          className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200"
-                          title={
-                            s.removalReason
-                              ? `Removed: ${s.removalReason}`
-                              : undefined
-                          }
-                        >
-                          Removed
-                        </span>
-                      )}
-                    </td>
+            <div className="relative overflow-x-auto custom-scrollbar">
+              <table
+                className="w-full text-sm"
+                data-testid="unsubscribed-table"
+              >
+                <thead>
+                  <tr className="text-left text-[11px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                    <th className="px-4 py-3">Name</th>
+                    <th className="px-4 py-3">Phone</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Channel</th>
+                    <th className="px-4 py-3">Source</th>
+                    <th className="px-4 py-3">Opted out</th>
+                    <th className="px-4 py-3">Status</th>
                     {isOwnerOrAdmin && (
-                      <td className="px-4 py-3 text-right">
-                        {s.status === "active" && (
-                          <button
-                            onClick={() => setRemoving(s)}
-                            className="text-xs font-bold text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </td>
+                      <th className="px-4 py-3">
+                        <span className="sr-only">Actions</span>
+                      </th>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.data.map((s) => (
+                    <tr
+                      key={s.id}
+                      className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50"
+                      data-testid="unsubscribed-row"
+                    >
+                      <td className="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">
+                        {displayName(s)}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap font-mono text-xs">
+                        {s.phone ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {s.email ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                        {SUPPRESSION_CHANNEL_LABELS[s.channel]}
+                      </td>
+                      <td
+                        className="px-4 py-3 text-slate-600 whitespace-nowrap"
+                        title={
+                          s.matchedKeyword
+                            ? `Matched: "${s.matchedKeyword}"`
+                            : undefined
+                        }
+                      >
+                        {SUPPRESSION_SOURCE_LABELS[s.source]}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                        {format(new Date(s.optedOutAt), "d MMM yyyy, HH:mm")}
+                      </td>
+                      <td className="px-4 py-3">
+                        {s.status === "active" ? (
+                          <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-600 border border-rose-100">
+                            Active
+                          </span>
+                        ) : (
+                          <span
+                            className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200"
+                            title={
+                              s.removalReason
+                                ? `Removed: ${s.removalReason}`
+                                : undefined
+                            }
+                          >
+                            Removed
+                          </span>
+                        )}
+                      </td>
+                      {isOwnerOrAdmin && (
+                        <td className="px-4 py-3 text-right">
+                          {s.status === "active" && (
+                            <button
+                              onClick={() => setRemoving(s)}
+                              className="text-xs font-bold text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="flex items-center justify-between px-2">

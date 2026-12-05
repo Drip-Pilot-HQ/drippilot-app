@@ -220,10 +220,10 @@ export function LeadsClient() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-wrap md:flex-nowrap items-center gap-3 w-full md:w-auto">
           <Link
             href="/dashboard/leads/unsubscribed"
-            className="inline-flex items-center justify-center rounded-xl h-10 px-4 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all flex-1 md:flex-none whitespace-nowrap"
+            className="inline-flex items-center justify-center rounded-xl h-10 px-4 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all basis-full md:basis-auto md:flex-none whitespace-nowrap order-last md:order-first"
             data-testid="unsubscribed-link"
           >
             <ShieldOff className="w-4 h-4 mr-2" />
