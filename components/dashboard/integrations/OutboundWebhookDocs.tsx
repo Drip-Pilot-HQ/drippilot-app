@@ -12,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { CodeBlock } from "./WebhookDocs";
+import { ConsentByUseNotice } from "@/components/dashboard/consent/ConsentByUseNotice";
 
 // ── Static data ───────────────────────────────────────────────────────────────
 
@@ -309,6 +310,8 @@ export function OutboundWebhookDocs() {
             />
           </div>
         </div>
+
+        <ConsentByUseNotice channel="outbound" />
 
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-slate-900">Good to know</h3>

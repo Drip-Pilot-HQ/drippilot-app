@@ -10,6 +10,7 @@ import {
   Rocket,
   Layers,
 } from "lucide-react";
+import { ConsentByUseNotice } from "@/components/dashboard/consent/ConsentByUseNotice";
 
 // ── Static data ───────────────────────────────────────────────────────────────
 
@@ -364,6 +365,8 @@ export function WebhookDocs() {
             />
           </div>
         </div>
+
+        <ConsentByUseNotice channel="inbound" />
 
         {/* Good to know — unified reference notes */}
         <section className="space-y-3">

@@ -2,6 +2,7 @@
 
 import { Shield } from "lucide-react";
 import { ApiKeyList, CreateApiKeyDialog } from "@/components/account/api-keys";
+import { ConsentByUseNotice } from "@/components/dashboard/consent/ConsentByUseNotice";
 
 export function APITokens() {
   return (
@@ -18,6 +19,8 @@ export function APITokens() {
 
         <CreateApiKeyDialog />
       </div>
+
+      <ConsentByUseNotice channel="api" />
 
       <ApiKeyList />
 
