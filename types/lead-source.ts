@@ -1,3 +1,4 @@
+import { AcceptedAcknowledgment } from "./consent";
 import { LeadStatus } from "./lead";
 
 export interface SourceRuleCondition {
@@ -26,14 +27,22 @@ export interface LeadSource {
   /** Leads this source sent that were not added because the contact opted out. */
   suppressedSkipCount?: number;
   lastSuppressedSkipAt?: string | null;
+  /** Latest accepted lead source consent acknowledgment, or null. */
+  consentAcknowledgment?: AcceptedAcknowledgment | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AcknowledgmentAcceptance {
+  accepted: true;
+  version: string;
 }
 
 export interface CreateLeadSourceDto {
   name: string;
   rules?: SourceRule[];
   defaultAssigneeId?: string | null;
+  consentAcknowledgment?: AcknowledgmentAcceptance;
 }
 
 export interface UpdateLeadSourceDto {
@@ -41,6 +50,7 @@ export interface UpdateLeadSourceDto {
   rules?: SourceRule[];
   isActive?: boolean;
   defaultAssigneeId?: string | null;
+  consentAcknowledgment?: AcknowledgmentAcceptance;
 }
 
 export interface LeadSourceCreatedResponse extends LeadSource {

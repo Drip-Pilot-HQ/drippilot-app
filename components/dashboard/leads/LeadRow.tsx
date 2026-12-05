@@ -57,6 +57,15 @@ const STATUS_STYLES_INTERACTIVE: Record<LeadStatus, string> = {
   [LeadStatus.UNSUBSCRIBED]: "bg-slate-100 text-slate-600 hover:bg-slate-200",
 };
 
+const CONSENT_SOURCE_LABELS: Record<string, string> = {
+  manual: "Manual",
+  csv_import: "CSV import",
+  api: "API",
+  inbound_webhook: "Lead source",
+  none: "None given",
+  unrecorded: "Not recorded",
+};
+
 export function LeadRow({
   lead,
   onEdit,
@@ -273,6 +282,17 @@ export function LeadRow({
       <td className="px-3 py-3">
         <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
           {format(new Date(lead.createdAt), "MMM d, yyyy")}
+        </span>
+        <span
+          className="block text-[10px] text-slate-400 whitespace-nowrap"
+          title={
+            lead.consentRecordedAt
+              ? `Consent recorded ${format(new Date(lead.consentRecordedAt), "MMM d, yyyy HH:mm")}`
+              : "Added before consent recording, or without a consent acknowledgment"
+          }
+          data-testid="lead-consent"
+        >
+          Consent: {CONSENT_SOURCE_LABELS[lead.consentSource ?? "unrecorded"]}
         </span>
       </td>
       <td className="px-3 py-3 text-right">

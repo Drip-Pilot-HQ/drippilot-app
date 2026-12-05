@@ -42,6 +42,9 @@ import {
 } from "./OutboundWebhookForm";
 import { OutboundSecretPanel } from "./OutboundSecretPanel";
 import { OutboundDeliveryLog } from "./OutboundDeliveryLog";
+import { ShieldAlert } from "lucide-react";
+import { AcknowledgmentModal } from "@/components/dashboard/consent/AcknowledgmentModal";
+import { useAcknowledgeOutboundWebhookMutation } from "@/store/server/consent.queries";
 
 export type OutboundRowPanel = "edit" | "deliveries" | null;
 
@@ -114,6 +117,8 @@ export function OutboundWebhookRow({
   const deleteMutation = useDeleteOutboundWebhookMutation();
   const updateMutation = useUpdateOutboundWebhookMutation();
   const testMutation = useTestOutboundWebhookMutation();
+  const acknowledgeMutation = useAcknowledgeOutboundWebhookMutation();
+  const [isAcknowledgmentOpen, setIsAcknowledgmentOpen] = useState(false);
   const confirm = useConfirm();
 
   const isAutoPaused = !webhook.isActive && !!webhook.disabledReason;
@@ -212,6 +217,18 @@ export function OutboundWebhookRow({
                   <AlertTriangle className="w-3 h-3" />
                   Auto-paused
                 </span>
+              )}
+              {!webhook.acknowledgment && isOwnerOrAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsAcknowledgmentOpen(true)}
+                  className="inline-flex items-center gap-1 shrink-0 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-100"
+                  title="This webhook was created before the Integration Responsibility Confirmation existed. It keeps delivering."
+                  data-testid="outbound-acknowledgment-missing"
+                >
+                  <ShieldAlert className="w-3 h-3" />
+                  Review &amp; accept terms
+                </button>
               )}
             </div>
 
@@ -386,6 +403,16 @@ export function OutboundWebhookRow({
             canRedeliver={isOwnerOrAdmin}
           />
         </div>
+      )}
+      {isAcknowledgmentOpen && (
+        <AcknowledgmentModal
+          kind="outbound_webhook_ack"
+          subject={webhook.name}
+          onAccept={(version) =>
+            acknowledgeMutation.mutateAsync({ webhookId: webhook.id, version })
+          }
+          onClose={() => setIsAcknowledgmentOpen(false)}
+        />
       )}
     </div>
   );

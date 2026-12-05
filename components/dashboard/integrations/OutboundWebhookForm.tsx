@@ -5,6 +5,7 @@ import { AxiosError } from "axios";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/branding/Button";
 import { cn } from "@/lib/utils";
+import { useAcknowledgmentsQuery } from "@/store/server/consent.queries";
 import {
   SUBSCRIBABLE_STATUSES,
   SubscribableStatus,
@@ -21,10 +22,14 @@ export interface OutboundWebhookFormValues {
   name: string;
   url: string;
   statusFilter: SubscribableStatus[];
+  /** Set on create: version of the Integration Responsibility Confirmation the user ticked. */
+  acknowledgmentVersion?: string;
 }
 
 interface OutboundWebhookFormProps {
   initialValues?: OutboundWebhookFormValues;
+  /** Create only: show the required Integration Responsibility Confirmation. */
+  requireAcknowledgment?: boolean;
   isSubmitting: boolean;
   submitLabel: string;
   onCancel: () => void;
@@ -60,6 +65,7 @@ export function readServerError(error: unknown): string | null {
 
 export function OutboundWebhookForm({
   initialValues,
+  requireAcknowledgment = false,
   isSubmitting,
   submitLabel,
   onCancel,
@@ -72,12 +78,20 @@ export function OutboundWebhookForm({
   );
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const { data: acknowledgments } = useAcknowledgmentsQuery();
+  const integrationAcknowledgment = acknowledgments?.outbound_webhook_ack;
 
   const urlError = validateWebhookUrl(url);
   const nameError = name.trim() ? null : "Name is required";
   const filterError =
     statusFilter.length > 0 ? null : "Select at least one status";
-  const isValid = !urlError && !nameError && !filterError;
+  const acknowledgmentError =
+    requireAcknowledgment && !(acknowledged && integrationAcknowledgment)
+      ? "Accept the Integration Responsibility Confirmation"
+      : null;
+  const isValid =
+    !urlError && !nameError && !filterError && !acknowledgmentError;
 
   const toggleStatus = (status: SubscribableStatus) => {
     setStatusFilter((current) =>
@@ -93,7 +107,14 @@ export function OutboundWebhookForm({
     setServerError(null);
     if (!isValid) return;
     try {
-      await onSubmit({ name: name.trim(), url: url.trim(), statusFilter });
+      await onSubmit({
+        name: name.trim(),
+        url: url.trim(),
+        statusFilter,
+        acknowledgmentVersion: requireAcknowledgment
+          ? integrationAcknowledgment?.version
+          : undefined,
+      });
     } catch (error) {
       setServerError(
         readServerError(error) ??
@@ -220,6 +241,39 @@ export function OutboundWebhookForm({
           <p className="text-xs text-rose-500">{filterError}</p>
         )}
       </div>
+
+      {requireAcknowledgment && (
+        <div
+          className="space-y-2 p-4 sm:p-5 border border-orange-100 rounded-2xl bg-orange-50/30"
+          data-testid="integration-acknowledgment"
+        >
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={acknowledged}
+              onChange={(e) => setAcknowledged(e.target.checked)}
+              disabled={!integrationAcknowledgment}
+              className="w-5 h-5 rounded-md accent-primary cursor-pointer mt-0.5 shrink-0"
+              aria-describedby="integration-acknowledgment-text"
+            />
+            <span className="space-y-1">
+              <span className="block text-sm font-black text-slate-800">
+                {integrationAcknowledgment?.title ??
+                  "Integration Responsibility Confirmation"}
+              </span>
+              <span
+                id="integration-acknowledgment-text"
+                className="block text-[11px] text-slate-500 font-medium leading-normal"
+              >
+                {integrationAcknowledgment?.text ?? "Loading…"}
+              </span>
+            </span>
+          </label>
+          {touched && acknowledgmentError && (
+            <p className="text-xs text-rose-500">{acknowledgmentError}</p>
+          )}
+        </div>
+      )}
 
       {serverError && (
         <div

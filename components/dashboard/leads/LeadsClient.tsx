@@ -32,6 +32,7 @@ import { Lead, LeadStatus } from "@/types/lead";
 import { Button } from "@/components/branding/Button";
 import { useDebounce } from "@/lib/hooks/use-debounce";
 import { ImportLeadsDialog } from "./ImportLeadsDialog";
+import { ConsentBanner } from "@/components/dashboard/consent/ConsentBanner";
 import { CampaignPickerModal } from "./CampaignPickerModal";
 import { useConfirm } from "@/components/branding/ConfirmProvider";
 import { useViewMode } from "@/lib/hooks/use-view-mode";
@@ -247,6 +248,8 @@ export function LeadsClient() {
           </Button>
         </div>
       </div>
+
+      <ConsentBanner />
 
       {/* Filters and Search */}
       <div className="flex flex-wrap gap-3">

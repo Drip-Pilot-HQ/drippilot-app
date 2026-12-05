@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
   ShieldOff,
+  ShieldAlert,
 } from "lucide-react";
 import { LeadSource, SourceRule } from "@/types/lead-source";
 import { Campaign } from "@/types/campaign";
@@ -37,6 +38,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/common/DropdownMenu";
 import { WebhookForm } from "./WebhookForm";
+import { AcknowledgmentModal } from "@/components/dashboard/consent/AcknowledgmentModal";
+import { useAcceptLeadSourceAcknowledgmentMutation } from "@/store/server/consent.queries";
 
 interface WebhookRowProps {
   source: LeadSource;
@@ -62,6 +65,8 @@ export function WebhookRow({
   const deleteMutation = useDeleteLeadSourceMutation();
   const regenerateMutation = useRegenerateSecretMutation();
   const updateMutation = useUpdateLeadSourceMutation();
+  const acceptConsent = useAcceptLeadSourceAcknowledgmentMutation();
+  const [isConsentModalOpen, setIsConsentModalOpen] = useState(false);
   const { data: members = [] } = useMembersQuery(isOwnerOrAdmin);
   const confirm = useConfirm();
 
@@ -106,10 +111,23 @@ export function WebhookRow({
     name: string,
     rules: SourceRule[],
     defaultAssigneeId: string | null,
+    consentVersion: string | null,
   ) => {
     await updateMutation.mutateAsync({
       id: source.id,
-      dto: { name, rules, defaultAssigneeId },
+      dto: {
+        name,
+        rules,
+        defaultAssigneeId,
+        ...(consentVersion
+          ? {
+              consentAcknowledgment: {
+                accepted: true as const,
+                version: consentVersion,
+              },
+            }
+          : {}),
+      },
     });
     onToggleExpand();
   };
@@ -205,6 +223,17 @@ export function WebhookRow({
                   {source.suppressedSkipCount !== 1 ? "s" : ""} skipped
                 </span>
               )}
+              {!source.consentAcknowledgment && isOwnerOrAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsConsentModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-amber-600 hover:text-amber-700 font-medium"
+                  data-testid="lead-source-consent-missing"
+                >
+                  <ShieldAlert className="w-3 h-3" />
+                  No consent acknowledgment · Review &amp; accept
+                </button>
+              )}
               <span className="hidden sm:inline">
                 Created{" "}
                 {formatDistanceToNow(new Date(source.createdAt), {
@@ -291,8 +320,19 @@ export function WebhookRow({
             submitLabel="Save Changes"
             onCancel={onToggleExpand}
             onSubmit={handleSave}
+            consentAcceptedAt={source.consentAcknowledgment?.acceptedAt ?? null}
           />
         </div>
+      )}
+      {isConsentModalOpen && (
+        <AcknowledgmentModal
+          kind="lead_inbound_webhook_standing"
+          subject={source.name}
+          onAccept={(version) =>
+            acceptConsent.mutateAsync({ sourceId: source.id, version })
+          }
+          onClose={() => setIsConsentModalOpen(false)}
+        />
       )}
     </div>
   );

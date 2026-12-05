@@ -1,3 +1,4 @@
+import { LeadConsentConfirmation, LeadConsentSource } from "./consent";
 export enum LeadStatus {
   HOT = "hot",
   WARM = "warm",
@@ -39,6 +40,10 @@ export interface Lead {
   statusChangedAt?: string | null;
   conversationSummary?: string | null;
   conversationSummaryUpdatedAt?: string | null;
+  /** How consent was captured when the lead was added; null for leads added before consent recording. */
+  consentSource?: LeadConsentSource | null;
+  consentRecordId?: string | null;
+  consentRecordedAt?: string | null;
   enrolledCampaigns?: EnrolledCampaignSummary[];
   campaignHistory?: CampaignHistoryItem[];
   createdAt: string;
@@ -54,6 +59,8 @@ export interface CreateLeadDto {
   address?: string;
   tags?: string[];
   leadStatus?: LeadStatus;
+  /** Required by the backend for dashboard creates. */
+  consent?: LeadConsentConfirmation;
 }
 
 export interface UpdateLeadDto {

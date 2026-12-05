@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/axios";
+import { LeadConsentConfirmation } from "@/types/consent";
 import {
   Lead,
   CreateLeadDto,
@@ -141,9 +142,16 @@ export const useBulkAssignLeadsMutation = () => {
 export const useImportLeadsMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({
+      file,
+      consent,
+    }: {
+      file: File;
+      consent: LeadConsentConfirmation;
+    }) => {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("consent", JSON.stringify(consent));
       const { data } = await apiClient.post<ImportLeadsResult>(
         "/leads/import",
         formData,

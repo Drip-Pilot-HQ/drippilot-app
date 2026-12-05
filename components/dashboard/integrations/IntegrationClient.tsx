@@ -17,6 +17,7 @@ import { SecretRevealModal } from "./SecretRevealModal";
 import { WebhookDocs } from "./WebhookDocs";
 import { IntegrationPlatforms } from "./IntegrationPlatforms";
 import { OutboundWebhooksSection } from "./OutboundWebhooksSection";
+import { ConsentBanner } from "@/components/dashboard/consent/ConsentBanner";
 
 interface SecretRevealState {
   secret: string;
@@ -47,11 +48,20 @@ export function IntegrationClient() {
     name: string,
     rules: SourceRule[],
     defaultAssigneeId: string | null,
+    consentVersion: string | null,
   ) => {
     const result = await createMutation.mutateAsync({
       name,
       rules,
       defaultAssigneeId,
+      ...(consentVersion
+        ? {
+            consentAcknowledgment: {
+              accepted: true as const,
+              version: consentVersion,
+            },
+          }
+        : {}),
     });
     setSecretReveal({
       secret: result.secret,
@@ -96,6 +106,8 @@ export function IntegrationClient() {
       </div>
 
       {/* ── Platforms ── */}
+      <ConsentBanner />
+
       <IntegrationPlatforms />
 
       <div className="space-y-4">

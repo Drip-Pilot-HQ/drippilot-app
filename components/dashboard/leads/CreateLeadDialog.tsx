@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { CreateLeadDto, Lead, LeadStatus } from "@/types/lead";
+import { useAcknowledgmentsQuery } from "@/store/server/consent.queries";
+import { AcknowledgmentText } from "@/components/dashboard/consent/AcknowledgmentText";
 import {
   useCreateLeadMutation,
   useUpdateLeadMutation,
@@ -64,6 +66,8 @@ export function CreateLeadDialog({
 
   const [tagInput, setTagInput] = useState("");
   const [consentAgreed, setConsentAgreed] = useState(false);
+  const { data: acknowledgments } = useAcknowledgmentsQuery();
+  const consentAcknowledgment = acknowledgments?.lead_manual_create;
 
   const createMutation = useCreateLeadMutation();
   const updateMutation = useUpdateLeadMutation();
@@ -109,7 +113,17 @@ export function CreateLeadDialog({
           },
         });
       } else {
-        await createMutation.mutateAsync(formData);
+        if (!consentAcknowledgment) {
+          toast.error("The consent text is still loading. Please try again.");
+          return;
+        }
+        await createMutation.mutateAsync({
+          ...formData,
+          consent: {
+            acknowledged: true,
+            version: consentAcknowledgment.version,
+          },
+        });
       }
       onClose();
     } catch (error) {
@@ -345,14 +359,21 @@ export function CreateLeadDialog({
                   >
                     Communication Consent Confirmation
                   </label>
-                  <p className="text-[11px] text-slate-500 font-medium leading-normal">
-                    I confirm that this lead has{" "}
-                    <strong>explicitly consented</strong> to receive messages
-                    related to our services. I understand that Drip Pilot is not
-                    liable for any compliance issues arising from leads added
-                    without proper consent. All communications must comply with
-                    applicable laws and regulations.
-                  </p>
+                  {consentAcknowledgment ? (
+                    <AcknowledgmentText
+                      text={consentAcknowledgment.text}
+                      className="text-[11px] text-slate-500 font-medium leading-normal"
+                    />
+                  ) : (
+                    <p className="text-[11px] text-slate-500 font-medium leading-normal">
+                      I confirm that this lead has{" "}
+                      <strong>explicitly consented</strong> to receive messages
+                      related to our services. I understand that Drip Pilot is
+                      not liable for any compliance issues arising from leads
+                      added without proper consent. All communications must
+                      comply with applicable laws and regulations.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

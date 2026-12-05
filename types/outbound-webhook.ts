@@ -1,3 +1,4 @@
+import { AcceptedAcknowledgment } from "./consent";
 /** Statuses an outbound webhook can subscribe to. "unsubscribed" is intentionally not offered. */
 export type SubscribableStatus = "hot" | "warm" | "cold" | "converted";
 
@@ -25,6 +26,8 @@ export interface OutboundWebhook {
   createdByUserId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Latest accepted Integration Responsibility Confirmation, or null (older webhooks). */
+  acknowledgment?: AcceptedAcknowledgment | null;
 }
 
 export interface OutboundWebhookCreated extends OutboundWebhook {
@@ -35,6 +38,8 @@ export interface CreateOutboundWebhookDto {
   name: string;
   url: string;
   statusFilter: SubscribableStatus[];
+  /** Required: the Integration Responsibility Confirmation the user accepted. */
+  acknowledgment: { accepted: true; version: string };
 }
 
 export interface UpdateOutboundWebhookDto {

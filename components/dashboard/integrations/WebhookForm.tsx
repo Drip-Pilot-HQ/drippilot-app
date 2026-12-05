@@ -9,6 +9,9 @@ import { CustomSelect } from "@/components/common/CustomSelect";
 import { useMembersQuery } from "@/store/server/workspace.queries";
 import { getMemberDisplayName } from "@/lib/utils/member";
 import { RulesBuilder } from "./RulesBuilder";
+import { ShieldCheck } from "lucide-react";
+import { format } from "date-fns";
+import { useAcknowledgmentsQuery } from "@/store/server/consent.queries";
 
 const TEAM_WIDE = "__team__";
 
@@ -28,10 +31,14 @@ interface WebhookFormProps {
   isSubmitting: boolean;
   submitLabel: string;
   onCancel: () => void;
+  /** Already accepted for this source (edit): show that instead of the checkbox. */
+  consentAcceptedAt?: string | null;
   onSubmit: (
     name: string,
     rules: SourceRule[],
     defaultAssigneeId: string | null,
+    /** Version of the lead source consent acknowledgment ticked, or null. */
+    consentVersion: string | null,
   ) => Promise<void>;
 }
 
@@ -45,6 +52,7 @@ export function WebhookForm({
   submitLabel,
   onCancel,
   onSubmit,
+  consentAcceptedAt = null,
 }: WebhookFormProps) {
   const [name, setName] = useState(initialName);
   const [rules, setRules] = useState<SourceRule[]>(
@@ -53,6 +61,10 @@ export function WebhookForm({
   const [assigneeId, setAssigneeId] = useState<string | null>(
     initialAssigneeId,
   );
+
+  const [consentChecked, setConsentChecked] = useState(false);
+  const { data: acknowledgments } = useAcknowledgmentsQuery();
+  const sourceAcknowledgment = acknowledgments?.lead_inbound_webhook_standing;
 
   const { data: members = [] } = useMembersQuery();
   const assigneeOptions = [
@@ -71,7 +83,14 @@ export function WebhookForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(name, validRules, assigneeId);
+    await onSubmit(
+      name,
+      validRules,
+      assigneeId,
+      consentChecked && sourceAcknowledgment
+        ? sourceAcknowledgment.version
+        : null,
+    );
   };
 
   return (
@@ -128,6 +147,40 @@ export function WebhookForm({
           isLoadingCampaigns={isLoadingCampaigns}
         />
       </div>
+
+      {/* Consent acknowledgment for leads this source sends */}
+      {consentAcceptedAt ? (
+        <p
+          className="flex items-center gap-2 text-xs text-emerald-600"
+          data-testid="lead-source-consent-accepted"
+        >
+          <ShieldCheck className="w-4 h-4" />
+          Consent acknowledgment accepted{" "}
+          {format(new Date(consentAcceptedAt), "d MMM yyyy")}
+        </p>
+      ) : (
+        <label
+          className="flex items-start gap-3 cursor-pointer p-4 border border-orange-100 rounded-2xl bg-orange-50/30"
+          data-testid="lead-source-consent"
+        >
+          <input
+            type="checkbox"
+            checked={consentChecked}
+            onChange={(e) => setConsentChecked(e.target.checked)}
+            disabled={!sourceAcknowledgment}
+            className="w-5 h-5 mt-0.5 rounded-md accent-primary cursor-pointer shrink-0"
+          />
+          <span className="space-y-1">
+            <span className="block text-sm font-black text-slate-800">
+              {sourceAcknowledgment?.title ??
+                "Lead Source Consent Acknowledgment"}
+            </span>
+            <span className="block text-[11px] text-slate-500 font-medium leading-normal">
+              {sourceAcknowledgment?.text ?? "Loading…"}
+            </span>
+          </span>
+        </label>
+      )}
 
       {/* Actions */}
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">

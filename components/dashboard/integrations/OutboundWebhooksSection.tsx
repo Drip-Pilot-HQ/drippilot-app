@@ -52,7 +52,15 @@ export function OutboundWebhooksSection() {
   };
 
   const handleCreate = async (values: OutboundWebhookFormValues) => {
-    const result = await createMutation.mutateAsync(values);
+    if (!values.acknowledgmentVersion) {
+      throw new Error("Accept the Integration Responsibility Confirmation");
+    }
+    const result = await createMutation.mutateAsync({
+      name: values.name,
+      url: values.url,
+      statusFilter: values.statusFilter,
+      acknowledgment: { accepted: true, version: values.acknowledgmentVersion },
+    });
     setCreatedSecret({
       secret: result.secret,
       name: result.name,
@@ -111,6 +119,7 @@ export function OutboundWebhooksSection() {
           </div>
           <div className="p-4 sm:p-6">
             <OutboundWebhookForm
+              requireAcknowledgment
               isSubmitting={createMutation.isPending}
               submitLabel="Create Webhook"
               onCancel={() => setIsCreating(false)}
