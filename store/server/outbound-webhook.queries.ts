@@ -8,12 +8,16 @@ import {
   TestSendResult,
   DeliveryStatus,
   PaginatedDeliveries,
+  RedeliverRequest,
+  Redelivery,
 } from "@/types/outbound-webhook";
 
 const KEYS = {
   list: ["outbound-webhooks", "list"] as const,
   deliveries: (id: string, status: DeliveryStatus | "all", page: number) =>
     ["outbound-webhooks", "deliveries", id, status, page] as const,
+  redeliveries: (webhookId: string, deliveryId: string) =>
+    ["outbound-webhooks", "redeliveries", webhookId, deliveryId] as const,
 };
 
 export const useOutboundWebhooksQuery = () => {
@@ -129,7 +133,13 @@ export const useOutboundDeliveriesQuery = (
       return data;
     },
     enabled,
-    refetchInterval: 15_000,
+    // Faster while something is queued or sending (e.g. a manual redelivery), so its result shows up quickly.
+    refetchInterval: (query) =>
+      query.state.data?.data.some(
+        (d) => d.status === "pending" || d.status === "in_progress",
+      )
+        ? 3_000
+        : 15_000,
   });
 };
 
@@ -139,17 +149,47 @@ export const useRedeliverMutation = () => {
     mutationFn: async ({
       webhookId,
       deliveryId,
+      request,
     }: {
       webhookId: string;
       deliveryId: string;
+      request: RedeliverRequest;
     }) => {
-      await apiClient.post(
+      const { data } = await apiClient.post<{
+        message: string;
+        redeliveryId: string;
+      }>(
         `/outbound-webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
+        request,
       );
+      return data;
     },
-    onSuccess: (_data, { webhookId }) =>
-      queryClient.invalidateQueries({
-        queryKey: ["outbound-webhooks", "deliveries", webhookId],
-      }),
+    onSettled: (_data, _error, { webhookId, deliveryId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["outbound-webhooks", "deliveries", webhookId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: KEYS.redeliveries(webhookId, deliveryId),
+        }),
+      ]),
+  });
+};
+
+/** Manual redelivery history of one delivery, newest first. Loaded when the row is expanded. */
+export const useDeliveryRedeliveriesQuery = (
+  webhookId: string,
+  deliveryId: string,
+  enabled: boolean,
+) => {
+  return useQuery({
+    queryKey: KEYS.redeliveries(webhookId, deliveryId),
+    queryFn: async () => {
+      const { data } = await apiClient.get<Redelivery[]>(
+        `/outbound-webhooks/${webhookId}/deliveries/${deliveryId}/redeliveries`,
+      );
+      return data;
+    },
+    enabled,
   });
 };
