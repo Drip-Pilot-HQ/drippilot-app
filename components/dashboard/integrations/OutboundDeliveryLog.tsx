@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import {
   AlertCircle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Inbox,
@@ -12,11 +13,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CustomSelect } from "@/components/common/CustomSelect";
-import {
-  useOutboundDeliveriesQuery,
-  useRedeliverMutation,
-} from "@/store/server/outbound-webhook.queries";
+import { useOutboundDeliveriesQuery } from "@/store/server/outbound-webhook.queries";
 import { DeliveryStatus, WebhookDelivery } from "@/types/outbound-webhook";
+import { ManualTriggerIcon } from "./ManualTriggerIcon";
+import { RedeliverDialog } from "./RedeliverDialog";
+import { RedeliveryHistory } from "./RedeliveryHistory";
 
 const STATUS_LABELS: Record<DeliveryStatus, string> = {
   pending: "Pending",
@@ -44,6 +45,16 @@ const FILTER_OPTIONS = [
   })),
 ];
 
+/** Statuses an owner/admin can redeliver by hand. */
+const REDELIVERABLE: DeliveryStatus[] = ["succeeded", "failed", "dead"];
+
+function redeliveryBadgeLabel(delivery: WebhookDelivery): string {
+  if (delivery.lastRedelivery?.result === "pending") return "Redelivery queued";
+  return delivery.redeliveryCount > 1
+    ? `Redelivered ×${delivery.redeliveryCount}`
+    : "Redelivered";
+}
+
 function leadLabel(delivery: WebhookDelivery): string {
   return delivery.lead.name || delivery.lead.email || "Lead";
 }
@@ -67,7 +78,11 @@ export function OutboundDeliveryLog({
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch, isFetching } =
     useOutboundDeliveriesQuery(webhookId, status, page, true);
-  const redeliver = useRedeliverMutation();
+  const [redelivering, setRedelivering] = useState<WebhookDelivery | null>(
+    null,
+  );
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const columnCount = canRedeliver ? 7 : 6;
 
   return (
     <div className="space-y-3" data-testid="delivery-log">
@@ -143,100 +158,129 @@ export function OutboundDeliveryLog({
               <tbody className="divide-y divide-slate-100 bg-white">
                 {data.data.map((delivery) => {
                   const canRetryThis =
-                    canRedeliver &&
-                    (delivery.status === "dead" ||
-                      delivery.status === "failed");
+                    canRedeliver && REDELIVERABLE.includes(delivery.status);
+                  const hasHistory = delivery.redeliveryCount > 0;
+                  const isExpanded = expandedId === delivery.id;
                   return (
-                    <tr
-                      key={delivery.id}
-                      data-testid="delivery-row"
-                      className="align-top"
-                    >
-                      <td className="px-3 py-2.5">
-                        <span
-                          className={cn(
-                            "inline-flex px-2 py-0.5 rounded-md font-semibold",
-                            STATUS_STYLES[delivery.status],
-                          )}
-                        >
-                          {STATUS_LABELS[delivery.status]}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 max-w-[160px]">
-                        <div
-                          className="truncate font-medium text-slate-700"
-                          title={leadLabel(delivery)}
-                        >
-                          {leadLabel(delivery)}
-                        </div>
-                        <div
-                          className="truncate font-mono text-[10px] text-slate-400"
-                          title={delivery.eventId}
-                        >
-                          {delivery.eventId}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 capitalize">
-                        {delivery.previousStatus ?? "—"} →{" "}
-                        <span className="font-semibold">
-                          {delivery.newStatus}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 max-w-[200px]">
-                        <div className="font-mono text-slate-700">
-                          {delivery.lastResponseCode ?? "—"}
-                        </div>
-                        {delivery.lastError && (
-                          <div
-                            className="truncate text-[11px] text-rose-500"
-                            title={delivery.lastError}
-                          >
-                            {delivery.lastError}
+                    <Fragment key={delivery.id}>
+                      <tr data-testid="delivery-row" className="align-top">
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "inline-flex px-2 py-0.5 rounded-md font-semibold",
+                                STATUS_STYLES[delivery.status],
+                              )}
+                            >
+                              {STATUS_LABELS[delivery.status]}
+                            </span>
+                            {delivery.lastAttemptTrigger === "manual" && (
+                              <ManualTriggerIcon />
+                            )}
                           </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-slate-600">
-                        {delivery.attemptCount}
-                        {delivery.lastDurationMs !== null && (
-                          <span className="text-slate-400">
-                            {" "}
-                            · {delivery.lastDurationMs}ms
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-500">
-                        <div
-                          title={new Date(delivery.createdAt).toLocaleString()}
-                        >
-                          {relative(delivery.createdAt)}
-                        </div>
-                        {delivery.nextAttemptAt && (
-                          <div className="text-[11px] text-amber-600">
-                            next try {relative(delivery.nextAttemptAt)}
-                          </div>
-                        )}
-                      </td>
-                      {canRedeliver && (
-                        <td className="px-3 py-2.5 text-right">
-                          {canRetryThis && (
+                          {hasHistory && (
                             <button
                               type="button"
                               onClick={() =>
-                                redeliver.mutate({
-                                  webhookId,
-                                  deliveryId: delivery.id,
-                                })
+                                setExpandedId(isExpanded ? null : delivery.id)
                               }
-                              disabled={redeliver.isPending}
-                              className="inline-flex items-center gap-1 px-2 h-7 rounded-md text-[11px] font-semibold text-primary hover:bg-primary/10 disabled:opacity-50"
+                              aria-expanded={isExpanded}
+                              className="mt-1 inline-flex items-center gap-0.5 rounded-md bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 hover:bg-violet-100"
+                              data-testid="redelivered-badge"
                             >
-                              <RotateCcw className="w-3 h-3" />
-                              Redeliver
+                              {redeliveryBadgeLabel(delivery)}
+                              <ChevronDown
+                                className={cn(
+                                  "w-3 h-3 transition-transform",
+                                  isExpanded && "rotate-180",
+                                )}
+                              />
                             </button>
                           )}
                         </td>
+                        <td className="px-3 py-2.5 max-w-[160px]">
+                          <div
+                            className="truncate font-medium text-slate-700"
+                            title={leadLabel(delivery)}
+                          >
+                            {leadLabel(delivery)}
+                          </div>
+                          <div
+                            className="truncate font-mono text-[10px] text-slate-400"
+                            title={delivery.eventId}
+                          >
+                            {delivery.eventId}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 capitalize">
+                          {delivery.previousStatus ?? "—"} →{" "}
+                          <span className="font-semibold">
+                            {delivery.newStatus}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 max-w-[200px]">
+                          <div className="font-mono text-slate-700">
+                            {delivery.lastResponseCode ?? "—"}
+                          </div>
+                          {delivery.lastError && (
+                            <div
+                              className="truncate text-[11px] text-rose-500"
+                              title={delivery.lastError}
+                            >
+                              {delivery.lastError}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">
+                          {delivery.attemptCount}
+                          {delivery.lastDurationMs !== null && (
+                            <span className="text-slate-400">
+                              {" "}
+                              · {delivery.lastDurationMs}ms
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap text-slate-500">
+                          <div
+                            title={new Date(
+                              delivery.createdAt,
+                            ).toLocaleString()}
+                          >
+                            {relative(delivery.createdAt)}
+                          </div>
+                          {delivery.nextAttemptAt && (
+                            <div className="text-[11px] text-amber-600">
+                              next try {relative(delivery.nextAttemptAt)}
+                            </div>
+                          )}
+                        </td>
+                        {canRedeliver && (
+                          <td className="px-3 py-2.5 text-right">
+                            {canRetryThis && (
+                              <button
+                                type="button"
+                                onClick={() => setRedelivering(delivery)}
+                                className="inline-flex items-center gap-1 px-2 h-7 rounded-md text-[11px] font-semibold text-primary hover:bg-primary/10"
+                                data-testid="redeliver-button"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                Redeliver
+                              </button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                      {hasHistory && isExpanded && (
+                        <tr className="bg-slate-50/60">
+                          <td colSpan={columnCount} className="px-4 py-3">
+                            <RedeliveryHistory
+                              webhookId={webhookId}
+                              deliveryId={delivery.id}
+                            />
+                          </td>
+                        </tr>
                       )}
-                    </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -272,6 +316,14 @@ export function OutboundDeliveryLog({
             </div>
           )}
         </>
+      )}
+
+      {redelivering && (
+        <RedeliverDialog
+          webhookId={webhookId}
+          delivery={redelivering}
+          onClose={() => setRedelivering(null)}
+        />
       )}
     </div>
   );

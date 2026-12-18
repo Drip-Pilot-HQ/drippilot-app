@@ -374,6 +374,17 @@ export function OutboundWebhookDocs() {
                 seen. Events can arrive out of order; sort by{" "}
                 <code className="font-mono text-[11px]">statusChangedAt</code>.
               </p>
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                An owner or admin can redeliver an event from the delivery log.
+                It has the same{" "}
+                <code className="font-mono text-[11px]">id</code> and body, a
+                new timestamp and signature, and the header{" "}
+                <code className="font-mono text-[11px]">
+                  X-DripPilot-Redelivery: true
+                </code>
+                . If you skip IDs you&apos;ve seen, redeliveries are always
+                safe.
+              </p>
             </div>
           </div>
         </section>
