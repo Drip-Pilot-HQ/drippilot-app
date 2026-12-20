@@ -6,9 +6,13 @@ import { AlertTriangle, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/branding/Button";
 import {
-  SuppressionDialogShell,
-  inputClass,
-} from "@/components/dashboard/leads/unsubscribed/SuppressionDialogShell";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/common/Select";
+import { SuppressionDialogShell } from "@/components/dashboard/leads/unsubscribed/SuppressionDialogShell";
 import { useRedeliverMutation } from "@/store/server/outbound-webhook.queries";
 import {
   REDELIVERY_REASONS,
@@ -103,24 +107,29 @@ export function RedeliverDialog({
           </div>
         )}
 
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium text-slate-700">Reason</span>
-          <select
-            value={reason}
-            onChange={(e) => setReason(e.target.value as RedeliveryReason)}
-            className={inputClass}
-            data-testid="redeliver-reason"
+        <div className="space-y-1.5">
+          <label
+            htmlFor="redeliver-reason"
+            className="block text-sm font-medium text-slate-700"
           >
-            <option value="" disabled>
-              Choose a reason
-            </option>
-            {REDELIVERY_REASONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            Reason
+          </label>
+          <Select
+            value={reason}
+            onValueChange={(value) => setReason(value as RedeliveryReason)}
+          >
+            <SelectTrigger id="redeliver-reason" data-testid="redeliver-reason">
+              <SelectValue placeholder="Choose a reason" />
+            </SelectTrigger>
+            <SelectContent>
+              {REDELIVERY_REASONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         {wasDelivered && (
           <label className="flex items-start gap-3 cursor-pointer">
