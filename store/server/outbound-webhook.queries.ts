@@ -143,6 +143,9 @@ export const useOutboundDeliveriesQuery = (
   });
 };
 
+/** Redeliver errors the dialog explains inline (so no global toast): rate limit, Unsubscribed list unavailable. */
+export const REDELIVER_INLINE_ERROR_STATUSES = [429, 503] as const;
+
 export const useRedeliverMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -161,6 +164,7 @@ export const useRedeliverMutation = () => {
       }>(
         `/outbound-webhooks/${webhookId}/deliveries/${deliveryId}/redeliver`,
         request,
+        { skipErrorToastFor: REDELIVER_INLINE_ERROR_STATUSES },
       );
       return data;
     },

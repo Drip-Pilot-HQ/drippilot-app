@@ -13,7 +13,10 @@ import {
   SelectValue,
 } from "@/components/common/Select";
 import { SuppressionDialogShell } from "@/components/dashboard/leads/unsubscribed/SuppressionDialogShell";
-import { useRedeliverMutation } from "@/store/server/outbound-webhook.queries";
+import {
+  REDELIVER_INLINE_ERROR_STATUSES,
+  useRedeliverMutation,
+} from "@/store/server/outbound-webhook.queries";
 import {
   REDELIVERY_REASONS,
   RedeliveryReason,
@@ -26,11 +29,16 @@ interface RedeliverDialogProps {
   onClose: () => void;
 }
 
-/** Errors whose global toast text is technical: explained here instead, and the dialog stays open. */
-const INLINE_ERRORS: Record<number, string> = {
+type InlineErrorStatus = (typeof REDELIVER_INLINE_ERROR_STATUSES)[number];
+
+/** Explained here instead of the global toast (the request skips it for these), and the dialog stays open. */
+const INLINE_ERRORS: Record<InlineErrorStatus, string> = {
   429: "Too many redeliveries. Wait a minute and try again.",
   503: "Couldn't check the Unsubscribed list. Try again in a moment.",
 };
+
+const isInlineErrorStatus = (status: number): status is InlineErrorStatus =>
+  (REDELIVER_INLINE_ERROR_STATUSES as readonly number[]).includes(status);
 
 export function RedeliverDialog({
   webhookId,
@@ -61,7 +69,7 @@ export function RedeliverDialog({
     } catch (error: unknown) {
       const status =
         error instanceof AxiosError ? error.response?.status : undefined;
-      if (status !== undefined && INLINE_ERRORS[status]) {
+      if (status !== undefined && isInlineErrorStatus(status)) {
         setInlineError(INLINE_ERRORS[status]);
         return;
       }

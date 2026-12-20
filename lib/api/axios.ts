@@ -4,6 +4,13 @@ import { useAuthStore } from "../../store/client/useAuthStore";
 import { useAccountStore } from "../../store/client/useAccountStore";
 import { handleApiError } from "./error-handler";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** HTTP statuses the caller shows its own message for; the global error toast is skipped for these only. */
+    skipErrorToastFor?: readonly number[];
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "/api",
   headers: {
@@ -117,7 +124,11 @@ apiClient.interceptors.response.use(
     }
 
     // Don't show global toast for 401s as they are handled by refresh logic or redirect
-    if (error.response?.status !== 401) {
+    const status = error.response?.status;
+    const handledByCaller =
+      status !== undefined &&
+      originalRequest?.skipErrorToastFor?.includes(status) === true;
+    if (status !== 401 && !handledByCaller) {
       handleApiError(error);
     }
 
