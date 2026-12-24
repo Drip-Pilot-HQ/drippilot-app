@@ -10,6 +10,7 @@ import { CampaignCard } from "./CampaignCard";
 import { CreateCampaignDialog } from "./CreateCampaignDialog";
 import { CampaignsSearch } from "./CampaignsSearch";
 import { CampaignsFilters } from "./CampaignsFilters";
+import { QuietHoursCard } from "./quiet-hours/QuietHoursCard";
 import { Campaign, CampaignStatus } from "@/types/campaign";
 import { Button } from "@/components/branding/Button";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -87,17 +88,21 @@ export function CampaignsClient() {
         </div>
       </div>
 
-      {/* Filters and Search */}
-      <div className="flex flex-row gap-4">
-        <CampaignsSearch
-          value={searchInput}
-          onChange={(val) => setSearchInput(val)}
-        />
-        <CampaignsFilters
-          selectedStatuses={selectedStatuses}
-          onToggleStatus={toggleStatusFilter}
-          onClearAll={() => setSelectedStatuses([])}
-        />
+      <div className="space-y-5">
+        <QuietHoursCard />
+
+        {/* Filters and Search */}
+        <div className="flex flex-row gap-4">
+          <CampaignsSearch
+            value={searchInput}
+            onChange={(val) => setSearchInput(val)}
+          />
+          <CampaignsFilters
+            selectedStatuses={selectedStatuses}
+            onToggleStatus={toggleStatusFilter}
+            onClearAll={() => setSelectedStatuses([])}
+          />
+        </div>
       </div>
 
       {/* Campaigns Content */}
