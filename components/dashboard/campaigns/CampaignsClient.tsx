@@ -10,6 +10,7 @@ import { CampaignCard } from "./CampaignCard";
 import { CreateCampaignDialog } from "./CreateCampaignDialog";
 import { CampaignsSearch } from "./CampaignsSearch";
 import { CampaignsFilters } from "./CampaignsFilters";
+import { PaymentRefusedBanner } from "./PaymentRefusedBanner";
 import { QuietHoursCard } from "./quiet-hours/QuietHoursCard";
 import { Campaign, CampaignStatus } from "@/types/campaign";
 import { Button } from "@/components/branding/Button";
@@ -89,6 +90,7 @@ export function CampaignsClient() {
       </div>
 
       <div className="space-y-5">
+        <PaymentRefusedBanner />
         <QuietHoursCard />
 
         {/* Filters and Search */}
