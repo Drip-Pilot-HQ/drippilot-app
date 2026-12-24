@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { X, Rocket, Mail, MessageSquare } from "lucide-react";
+import { Rocket, Mail, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { CreateCampaignDto, Campaign } from "@/types/campaign";
 import {
+  useCampaignStepsQuery,
   useCreateCampaignMutation,
   useUpdateCampaignMutation,
 } from "@/store/server/campaign.queries";
@@ -14,17 +15,22 @@ import {
 } from "@/store/server/assets.queries";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/branding/Button";
+import { Modal } from "@/components/branding/Modal";
 import { CustomSelect } from "@/components/common/CustomSelect";
+import { TimezoneSelect } from "@/components/common/TimezoneSelect";
+import { useDefaultTimezone } from "@/lib/hooks/use-default-timezone";
 import { formatNumber } from "@/lib/utils/format-number";
+import { describeTimezone } from "@/lib/utils/time-zone";
 
+const FORM_ID = "campaign-form";
+
+/** Render it only while it is open. */
 interface CreateCampaignDialogProps {
-  isOpen: boolean;
   onClose: () => void;
   editCampaign?: Campaign | null;
 }
 
 export function CreateCampaignDialog({
-  isOpen,
   onClose,
   editCampaign,
 }: CreateCampaignDialogProps) {
@@ -37,6 +43,7 @@ export function CreateCampaignDialog({
         smsBased: editCampaign.smsBased,
         emailAliasId: editCampaign.emailAliasId,
         phoneAliasId: editCampaign.phoneAliasId,
+        timezone: editCampaign.timezone ?? undefined,
       };
     }
     return { name: "", description: "", emailBased: true, smsBased: false };
@@ -49,6 +56,10 @@ export function CreateCampaignDialog({
   const { data: phoneNumbers, isLoading: isLoadingPhoneNumbers } =
     usePhoneNumbersQuery();
 
+  const defaultTimezone = useDefaultTimezone();
+  const timezone =
+    formData.timezone ?? (editCampaign ? undefined : defaultTimezone);
+
   const isMutating = createMutation.isPending || updateMutation.isPending;
 
   const isFormValid =
@@ -56,8 +67,6 @@ export function CreateCampaignDialog({
     (formData.emailBased === true || formData.smsBased === true) &&
     (!formData.emailBased || !!formData.emailAliasId) &&
     (!formData.smsBased || !!formData.phoneAliasId);
-
-  if (!isOpen) return null;
 
   const toggleEmail = () => {
     const next = !formData.emailBased;
@@ -111,10 +120,11 @@ export function CreateCampaignDialog({
             smsBased: formData.smsBased,
             emailAliasId: formData.emailAliasId,
             phoneAliasId: formData.phoneAliasId,
+            timezone,
           },
         });
       } else {
-        await createMutation.mutateAsync(formData);
+        await createMutation.mutateAsync({ ...formData, timezone });
       }
       onClose();
     } catch {
@@ -123,204 +133,227 @@ export function CreateCampaignDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300"
-        onClick={onClose}
-      />
-
-      <div className="relative w-full sm:max-w-xl bg-white rounded-t-[28px] sm:rounded-[40px] shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[95vh] animate-in slide-in-from-bottom-4 duration-300">
-        {/* Drag handle — mobile only */}
-        <div className="sm:hidden flex justify-center pt-3 pb-2 shrink-0">
-          <div className="w-10 h-1 rounded-full bg-slate-200" />
+    <Modal
+      title={editCampaign ? "Edit Campaign" : "Launch Campaign"}
+      description="Define your target and messaging channel"
+      icon={Rocket}
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="flex-1 rounded-xl h-12 text-sm"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            disabled={isMutating || !isFormValid}
+            isLoading={isMutating}
+            className="flex-2 rounded-xl h-12 text-sm"
+          >
+            {!isMutating && (
+              <div className="flex items-center gap-2">
+                {editCampaign ? "Update campaign" : "Create campaign"}
+              </div>
+            )}
+          </Button>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-5">
+        <div className="space-y-2">
+          <label
+            htmlFor="campaign-title"
+            className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1"
+          >
+            Campaign Title
+          </label>
+          <input
+            id="campaign-title"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder="e.g. Summer Outreach 2024"
+            className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-bold text-slate-900 text-sm"
+          />
         </div>
 
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-8 pt-3 sm:pt-8 pb-4 shrink-0 border-b border-slate-100">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-              <Rocket className="w-5 h-5 sm:w-6 sm:h-6" />
+        <div className="space-y-2">
+          <label
+            htmlFor="campaign-objectives"
+            className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1"
+          >
+            Objectives
+          </label>
+          <textarea
+            id="campaign-objectives"
+            value={formData.description}
+            onChange={(e) =>
+              setFormData({ ...formData, description: e.target.value })
+            }
+            placeholder="What are you trying to achieve?"
+            rows={2}
+            className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium text-slate-600 text-sm resize-none"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={toggleEmail}
+            className={cn(
+              "flex flex-col items-center gap-2.5 p-4 rounded-2xl border transition-all",
+              formData.emailBased
+                ? "bg-primary/5 border-primary shadow-sm"
+                : "bg-white border-slate-100 grayscale opacity-60 hover:grayscale-0 hover:opacity-100",
+            )}
+          >
+            <div
+              className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center transition-colors",
+                formData.emailBased
+                  ? "bg-primary text-white"
+                  : "bg-slate-100 text-slate-400",
+              )}
+            >
+              <Mail className="w-4 h-4" />
             </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                {editCampaign ? "Edit Campaign" : "Launch Campaign"}
-              </h2>
-              <p className="text-slate-500 text-xs sm:text-sm font-medium">
-                Define your target and messaging channel
+            <div className="text-center">
+              <p className="text-[13px] font-black text-slate-900 uppercase">
+                Email
+              </p>
+              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tight">
+                Channel
               </p>
             </div>
-          </div>
+          </button>
+
           <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors shrink-0"
+            type="button"
+            onClick={toggleSms}
+            className={cn(
+              "flex flex-col items-center gap-2.5 p-4 rounded-2xl border transition-all",
+              formData.smsBased
+                ? "bg-secondary/5 border-secondary shadow-sm"
+                : "bg-white border-slate-100 grayscale opacity-60 hover:grayscale-0 hover:opacity-100",
+            )}
           >
-            <X className="w-5 h-5 text-slate-400" />
+            <div
+              className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center transition-colors",
+                formData.smsBased
+                  ? "bg-secondary text-white"
+                  : "bg-slate-100 text-slate-400",
+              )}
+            >
+              <MessageSquare className="w-4 h-4" />
+            </div>
+            <div className="text-center">
+              <p className="text-[13px] font-black text-slate-900 uppercase">
+                SMS
+              </p>
+              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tight">
+                Channel
+              </p>
+            </div>
           </button>
         </div>
 
-        {/* Scrollable body */}
-        <div className="overflow-y-auto flex-1 px-5 sm:px-8 py-5 sm:py-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
-                Campaign Title
-              </label>
-              <input
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                placeholder="e.g. Summer Outreach 2024"
-                className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-bold text-slate-900 text-sm"
-              />
-            </div>
+        {formData.emailBased && (
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
+              Email Sender Asset
+            </label>
+            <CustomSelect
+              value={formData.emailAliasId || ""}
+              onChange={(val) =>
+                setFormData({ ...formData, emailAliasId: val })
+              }
+              placeholder="Select an Email Asset"
+              options={
+                emailAliases?.map((alias) => ({
+                  value: alias.id,
+                  label: alias.emailAlias,
+                })) || []
+              }
+              disabled={isLoadingEmailAliases}
+            />
+          </div>
+        )}
 
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
-                Objectives
-              </label>
-              <textarea
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                placeholder="What are you trying to achieve?"
-                rows={2}
-                className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium text-slate-600 text-sm resize-none"
-              />
-            </div>
+        {formData.smsBased && (
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
+              SMS Sender Asset
+            </label>
+            <CustomSelect
+              value={formData.phoneAliasId || ""}
+              onChange={(val) =>
+                setFormData({ ...formData, phoneAliasId: val })
+              }
+              placeholder="Select a Phone Number"
+              options={
+                phoneNumbers?.map((phone) => ({
+                  value: phone.id,
+                  label: formatNumber(phone.phoneNumber) || "",
+                })) || []
+              }
+              disabled={isLoadingPhoneNumbers}
+            />
+          </div>
+        )}
 
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={toggleEmail}
-                className={cn(
-                  "flex flex-col items-center gap-2.5 p-4 rounded-2xl border transition-all",
-                  formData.emailBased
-                    ? "bg-primary/5 border-primary shadow-sm"
-                    : "bg-white border-slate-100 grayscale opacity-60 hover:grayscale-0 hover:opacity-100",
-                )}
-              >
-                <div
-                  className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center transition-colors",
-                    formData.emailBased
-                      ? "bg-primary text-white"
-                      : "bg-slate-100 text-slate-400",
-                  )}
-                >
-                  <Mail className="w-4 h-4" />
-                </div>
-                <div className="text-center">
-                  <p className="text-[13px] font-black text-slate-900 uppercase">
-                    Email
-                  </p>
-                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tight">
-                    Channel
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleSms}
-                className={cn(
-                  "flex flex-col items-center gap-2.5 p-4 rounded-2xl border transition-all",
-                  formData.smsBased
-                    ? "bg-secondary/5 border-secondary shadow-sm"
-                    : "bg-white border-slate-100 grayscale opacity-60 hover:grayscale-0 hover:opacity-100",
-                )}
-              >
-                <div
-                  className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center transition-colors",
-                    formData.smsBased
-                      ? "bg-secondary text-white"
-                      : "bg-slate-100 text-slate-400",
-                  )}
-                >
-                  <MessageSquare className="w-4 h-4" />
-                </div>
-                <div className="text-center">
-                  <p className="text-[13px] font-black text-slate-900 uppercase">
-                    SMS
-                  </p>
-                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tight">
-                    Channel
-                  </p>
-                </div>
-              </button>
-            </div>
-
-            {formData.emailBased && (
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
-                  Email Sender Asset
-                </label>
-                <CustomSelect
-                  value={formData.emailAliasId || ""}
-                  onChange={(val) =>
-                    setFormData({ ...formData, emailAliasId: val })
-                  }
-                  placeholder="Select an Email Asset"
-                  options={
-                    emailAliases?.map((alias) => ({
-                      value: alias.id,
-                      label: alias.emailAlias,
-                    })) || []
-                  }
-                  disabled={isLoadingEmailAliases}
-                />
-              </div>
-            )}
-
-            {formData.smsBased && (
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">
-                  SMS Sender Asset
-                </label>
-                <CustomSelect
-                  value={formData.phoneAliasId || ""}
-                  onChange={(val) =>
-                    setFormData({ ...formData, phoneAliasId: val })
-                  }
-                  placeholder="Select a Phone Number"
-                  options={
-                    phoneNumbers?.map((phone) => ({
-                      value: phone.id,
-                      label: formatNumber(phone.phoneNumber) || "",
-                    })) || []
-                  }
-                  disabled={isLoadingPhoneNumbers}
-                />
-              </div>
-            )}
-
-            <div className="pt-4 flex items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onClose}
-                className="flex-1 rounded-xl h-12 text-sm"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isMutating || !isFormValid}
-                isLoading={isMutating}
-                className="flex-2 rounded-xl h-12 text-sm"
-              >
-                {!isMutating && (
-                  <div className="flex items-center gap-2">
-                    {editCampaign ? "Update campaign" : "Create campaign"}
-                  </div>
-                )}
-              </Button>
-            </div>
-          </form>
+        <div className="space-y-2">
+          <span
+            id="campaign-timezone"
+            className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1"
+          >
+            Time zone
+          </span>
+          <TimezoneSelect
+            value={timezone || null}
+            onChange={(next) => setFormData({ ...formData, timezone: next })}
+            placeholder="Not set"
+            aria-labelledby="campaign-timezone"
+            aria-describedby="campaign-timezone-help"
+          />
+          <p
+            id="campaign-timezone-help"
+            className="px-1 text-xs font-medium text-slate-500 text-pretty"
+          >
+            <TimezoneHelp campaign={editCampaign} timezone={timezone} />
+          </p>
         </div>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
+}
+
+interface TimezoneHelpProps {
+  campaign?: Campaign | null;
+  timezone?: string;
+}
+
+function TimezoneHelp({ campaign, timezone }: TimezoneHelpProps) {
+  const hasNoTimezone = Boolean(campaign && !campaign.timezone);
+  const { data: steps = [] } = useCampaignStepsQuery(
+    hasNoTimezone && campaign ? campaign.id : "",
+  );
+  const hasStepTimezones = steps.some(
+    ({ stepConfig }) =>
+      stepConfig && "timezone" in stepConfig && stepConfig.timezone,
+  );
+
+  if (campaign && timezone && timezone !== campaign.timezone) {
+    return `All steps keep their hours and move to ${describeTimezone(timezone)}: 9:00 AM is then 9:00 AM there.`;
+  }
+  if (hasNoTimezone) {
+    return hasStepTimezones
+      ? "The steps have different time zones. Choose one to use it for all of them."
+      : "Send times count in UTC until you choose a time zone.";
+  }
+  return "Send times and quiet hours count in this time zone.";
 }

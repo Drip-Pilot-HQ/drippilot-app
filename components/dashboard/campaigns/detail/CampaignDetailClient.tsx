@@ -10,6 +10,7 @@ import {
   useExecutionLogsQuery,
 } from "@/store/server/campaign.queries";
 import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
+import { CreateCampaignDialog } from "../CreateCampaignDialog";
 import { CampaignDetailHeader } from "./CampaignDetailHeader";
 import { StepList } from "./steps/StepList";
 import { LeadsEnrolledTab } from "./LeadsEnrolledTab";
@@ -55,6 +56,7 @@ export function CampaignDetailClient({
   campaignId,
 }: CampaignDetailClientProps) {
   const [activeTab, setActiveTab] = useState<Tab>("workflow");
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const { isOwnerOrAdmin } = useWorkspaceRole();
 
   const {
@@ -107,7 +109,11 @@ export function CampaignDetailClient({
   return (
     <div className="animate-in fade-in duration-500 mx-auto">
       <div className="pb-6">
-        <CampaignDetailHeader campaign={campaign} stepsCount={steps.length} />
+        <CampaignDetailHeader
+          campaign={campaign}
+          stepsCount={steps.length}
+          onEdit={() => setIsEditOpen(true)}
+        />
       </div>
 
       <div className="border-b border-slate-200">
@@ -187,6 +193,7 @@ export function CampaignDetailClient({
               campaign={campaign}
               isLoading={isStepsLoading}
               allowedChannels={allowedChannels}
+              onEditCampaign={() => setIsEditOpen(true)}
             />
           </div>
         )}
@@ -197,6 +204,13 @@ export function CampaignDetailClient({
           <ExecutionHistoryTab campaignId={campaignId} />
         )}
       </div>
+
+      {isEditOpen && (
+        <CreateCampaignDialog
+          onClose={() => setIsEditOpen(false)}
+          editCampaign={campaign}
+        />
+      )}
     </div>
   );
 }

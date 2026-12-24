@@ -153,12 +153,12 @@ export function CampaignsClient() {
         )}
       </div>
 
-      <CreateCampaignDialog
-        key={isCreateOpen ? editingCampaign?.id || "new" : "closed"}
-        isOpen={isCreateOpen}
-        onClose={closeDialog}
-        editCampaign={editingCampaign}
-      />
+      {isCreateOpen && (
+        <CreateCampaignDialog
+          onClose={closeDialog}
+          editCampaign={editingCampaign}
+        />
+      )}
     </div>
   );
 }
