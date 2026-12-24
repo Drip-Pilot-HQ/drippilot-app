@@ -68,6 +68,8 @@ export const useUpdateCampaignMutation = () => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] })
       queryClient.invalidateQueries({ queryKey: ['campaign', data.id] })
+      // A new time zone also changes the steps.
+      queryClient.invalidateQueries({ queryKey: ['campaign-steps', data.id] })
     },
   })
 }
@@ -118,6 +120,8 @@ export const useCreateCampaignStepMutation = (campaignId: string) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaign-steps', campaignId] })
+      // A campaign without a time zone takes the one of its steps.
+      queryClient.invalidateQueries({ queryKey: ['campaign', campaignId] })
     },
   })
 }
@@ -134,6 +138,7 @@ export const useUpdateCampaignStepMutation = (campaignId: string) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaign-steps', campaignId] })
+      queryClient.invalidateQueries({ queryKey: ['campaign', campaignId] })
     },
   })
 }

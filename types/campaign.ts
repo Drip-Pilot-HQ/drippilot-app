@@ -12,7 +12,9 @@ export enum CampaignStepType {
 }
 
 export interface ActionConfig {
+  /** HH:MM */
   sendAt?: string;
+  /** The same as the one of the campaign, unless this step has its own. */
   timezone?: string;
 }
 
@@ -64,6 +66,8 @@ export interface Campaign {
   smsBased: boolean;
   emailAliasId?: string;
   phoneAliasId?: string;
+  /** Null: nobody chose one, or the steps have different ones. */
+  timezone: string | null;
   assignedUserIds?: string[];
   createdAt: string;
   updatedAt: string;
@@ -80,6 +84,7 @@ export interface CreateCampaignDto {
   smsBased?: boolean;
   emailAliasId?: string;
   phoneAliasId?: string;
+  timezone?: string;
 }
 
 export interface UpdateCampaignDto {
@@ -89,6 +94,8 @@ export interface UpdateCampaignDto {
   smsBased?: boolean;
   emailAliasId?: string;
   phoneAliasId?: string;
+  /** Also for the steps that have their own one. */
+  timezone?: string;
 }
 
 export interface UpdateCampaignStatusDto {

@@ -8,7 +8,7 @@ import {
   Edit2,
   Trash2,
   Loader2,
-  Globe,
+  Moon,
   Send,
 } from "lucide-react";
 import {
@@ -19,7 +19,11 @@ import {
   Campaign,
 } from "@/types/campaign";
 import { TemplateChannel } from "@/types/template";
+import { findStepTimezone, waitsForMorning } from "@/lib/campaign-time";
 import { cn } from "@/lib/utils";
+import { formatClock } from "@/lib/utils/clock";
+import { describeTimezone } from "@/lib/utils/time-zone";
+import { useSendingSettingsQuery } from "@/store/server/sending-settings.queries";
 import {
   useUpdateCampaignStepMutation,
   useDeleteCampaignStepMutation,
@@ -28,14 +32,6 @@ import { useConfirm } from "@/components/branding/ConfirmProvider";
 import { ActionStepForm } from "./ActionStepForm";
 import { DelayStepForm } from "./DelayStepForm";
 import { EnrollmentWarningBanner } from "../EnrollmentWarningBanner";
-
-function formatSendAt(sendAt: string): string {
-  const [hourStr, minuteStr] = sendAt.split(":");
-  const hour = parseInt(hourStr, 10);
-  const period = hour < 12 ? "AM" : "PM";
-  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-  return `${displayHour}:${minuteStr} ${period}`;
-}
 
 function getAllowedChannels(campaign: Campaign): TemplateChannel[] {
   const channels: TemplateChannel[] = [];
@@ -51,6 +47,7 @@ interface StepCardProps {
   onEditStart: () => void;
   onEditEnd: () => void;
   isOwnerOrAdmin: boolean;
+  onEditCampaign: () => void;
 }
 
 export function StepCard({
@@ -60,6 +57,7 @@ export function StepCard({
   onEditStart,
   onEditEnd,
   isOwnerOrAdmin,
+  onEditCampaign,
 }: StepCardProps) {
   const updateMutation = useUpdateCampaignStepMutation(campaign.id);
   const deleteMutation = useDeleteCampaignStepMutation(campaign.id);
@@ -155,7 +153,7 @@ export function StepCard({
           </div>
 
           {!isEditing && isOwnerOrAdmin && (
-            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-0.5 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button
                 onClick={onEditStart}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/5 transition-colors outline-none"
@@ -186,7 +184,8 @@ export function StepCard({
               <EnrollmentWarningBanner />
               {isAction ? (
                 <ActionStepForm
-                  campaignId={campaign.id}
+                  campaign={campaign}
+                  onEditCampaign={onEditCampaign}
                   initialTemplateId={step.templateId}
                   initialConfig={actionConfig}
                   allowedChannels={getAllowedChannels(campaign)}
@@ -206,6 +205,7 @@ export function StepCard({
           ) : (
             <StepSummary
               step={step}
+              campaign={campaign}
               template={template}
               actionConfig={actionConfig}
               delayConfig={delayConfig}
@@ -219,6 +219,7 @@ export function StepCard({
 
 interface StepSummaryProps {
   step: CampaignStep;
+  campaign: Campaign;
   template?: { name: string; templateChannel: TemplateChannel } | null;
   actionConfig?: ActionConfig;
   delayConfig?: DelayConfig;
@@ -226,6 +227,7 @@ interface StepSummaryProps {
 
 function StepSummary({
   step,
+  campaign,
   template,
   actionConfig,
   delayConfig,
@@ -276,29 +278,7 @@ function StepSummary({
               </h4>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              {actionConfig?.sendAt && (
-                <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg">
-                  <Clock className="w-3 h-3 text-slate-400" />
-                  <span className="text-xs text-slate-600 font-medium whitespace-nowrap">
-                    {formatSendAt(actionConfig.sendAt)}
-                  </span>
-                </div>
-              )}
-              {actionConfig?.timezone && (
-                <div className="flex items-center gap-1.5 text-slate-400">
-                  <Globe className="w-3 h-3" />
-                  <span className="text-[10px] font-medium truncate max-w-30">
-                    {actionConfig.timezone}
-                  </span>
-                </div>
-              )}
-              {!actionConfig?.sendAt && (
-                <span className="text-xs text-rose-500 font-medium bg-rose-50 px-2 py-0.5 rounded-md">
-                  No time set
-                </span>
-              )}
-            </div>
+            <SendTime campaign={campaign} config={actionConfig} />
           </>
         ) : (
           <div className="py-0.5">
@@ -311,6 +291,35 @@ function StepSummary({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+interface SendTimeProps {
+  campaign: Campaign;
+  config?: ActionConfig;
+}
+
+/** The header of the page shows the time zone, so a step names it only when it is another one. */
+function SendTime({ campaign, config }: SendTimeProps) {
+  const { data: settings } = useSendingSettingsQuery();
+  const timezone = findStepTimezone(campaign, config?.timezone);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 tabular-nums">
+      <span className="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg whitespace-nowrap">
+        <Clock className="w-3 h-3 text-slate-500" aria-hidden="true" />
+        {config?.sendAt ? formatClock(config.sendAt) : "Any time"}
+        {config?.sendAt &&
+          timezone.source !== "campaign" &&
+          `, ${describeTimezone(timezone.timezone)}`}
+      </span>
+      {settings && waitsForMorning(config?.sendAt, timezone, settings) && (
+        <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 px-2.5 py-1 rounded-lg">
+          <Moon className="w-3 h-3" aria-hidden="true" />
+          Quiet hours: goes out after {formatClock(settings.quietHoursEnd)}
+        </span>
+      )}
     </div>
   );
 }

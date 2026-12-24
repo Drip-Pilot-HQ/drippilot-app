@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import {
   ArrowLeft,
+  Globe,
   Mail,
   MessageSquare,
   Rocket,
@@ -14,14 +14,16 @@ import {
 import { useRouter } from "next/navigation";
 import { Campaign, CampaignStatus } from "@/types/campaign";
 import { useUpdateCampaignStatusMutation } from "@/store/server/campaign.queries";
-import { CreateCampaignDialog } from "@/components/dashboard/campaigns/CreateCampaignDialog";
 import { Button } from "@/components/branding/Button";
 import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
+import { useNow } from "@/lib/hooks/use-now";
 import { cn } from "@/lib/utils";
+import { describeTimezone, timeIn } from "@/lib/utils/time-zone";
 
 interface CampaignDetailHeaderProps {
   campaign: Campaign;
   stepsCount: number;
+  onEdit: () => void;
 }
 
 const STATUS_CONFIG: Record<
@@ -70,10 +72,11 @@ function getActionConfig(status: CampaignStatus): {
 export function CampaignDetailHeader({
   campaign,
   stepsCount,
+  onEdit,
 }: CampaignDetailHeaderProps) {
   const router = useRouter();
   const { isOwnerOrAdmin } = useWorkspaceRole();
-  const [isEditOpen, setIsEditOpen] = useState(false);
+  const now = useNow();
   const statusMutation = useUpdateCampaignStatusMutation();
 
   const statusConfig = STATUS_CONFIG[campaign.status];
@@ -94,110 +97,105 @@ export function CampaignDetailHeader({
     (actionConfig.nextStatus === CampaignStatus.ACTIVE && stepsCount === 0);
 
   return (
-    <>
-      <div className="space-y-4">
-        <button
-          onClick={() => router.push("/dashboard/campaigns")}
-          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700 transition-colors uppercase tracking-widest"
-        >
-          <ArrowLeft className="w-3 h-3" />
-          Campaigns
-        </button>
+    <div className="space-y-4">
+      <button
+        onClick={() => router.push("/dashboard/campaigns")}
+        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700 transition-colors uppercase tracking-widest"
+      >
+        <ArrowLeft className="w-3 h-3" />
+        Campaigns
+      </button>
 
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="flex items-start gap-4 min-w-0 flex-1">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Rocket className="w-5 h-5 text-primary" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-                <h1 className="text-[22px] font-black text-slate-900 tracking-tight leading-tight">
-                  {campaign.name}
-                </h1>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest",
-                    statusConfig.badge,
-                  )}
-                >
-                  <span
-                    className={cn("w-1.5 h-1.5 rounded-full", statusConfig.dot)}
-                  />
-                  {statusConfig.label}
-                </span>
-              </div>
-
-              {campaign.description && (
-                <p className="text-sm text-slate-500 font-medium mb-2 leading-relaxed">
-                  {campaign.description}
-                </p>
-              )}
-
-              <div className="flex items-center gap-2">
-                {campaign.emailBased && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
-                    <Mail className="w-2.5 h-2.5" />
-                    Email
-                  </span>
-                )}
-                {campaign.smsBased && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-100">
-                    <MessageSquare className="w-2.5 h-2.5" />
-                    SMS
-                  </span>
-                )}
-              </div>
-            </div>
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="flex items-start gap-4 min-w-0 flex-1">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+            <Rocket className="w-5 h-5 text-primary" />
           </div>
 
-          {isOwnerOrAdmin && (
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => setIsEditOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all"
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
+              <h1 className="text-[22px] font-black text-slate-900 tracking-tight leading-tight">
+                {campaign.name}
+              </h1>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest",
+                  statusConfig.badge,
+                )}
               >
-                <Settings2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Edit</span>
-              </button>
-
-              <div
-                title={
-                  stepsCount === 0 &&
-                  actionConfig.nextStatus === CampaignStatus.ACTIVE
-                    ? "Add steps to your workflow before activating"
-                    : undefined
-                }
-                className="w-fit"
-              >
-                <Button
-                  size="sm"
-                  variant={actionConfig.variant}
-                  onClick={handleStatusChange}
-                  disabled={isTransitionDisabled}
-                  className="h-9 px-4 text-xs rounded-xl gap-1.5"
-                >
-                  {statusMutation.isPending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    actionConfig.icon
-                  )}
-                  {actionConfig.label}
-                </Button>
-              </div>
+                <span
+                  className={cn("w-1.5 h-1.5 rounded-full", statusConfig.dot)}
+                />
+                {statusConfig.label}
+              </span>
             </div>
-          )}
-        </div>
-      </div>
 
-      {isOwnerOrAdmin && (
-        <CreateCampaignDialog
-          key={isEditOpen ? campaign.id : "closed"}
-          isOpen={isEditOpen}
-          onClose={() => setIsEditOpen(false)}
-          editCampaign={campaign}
-        />
-      )}
-    </>
+            {campaign.description && (
+              <p className="text-sm text-slate-500 font-medium mb-2 leading-relaxed">
+                {campaign.description}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {campaign.emailBased && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
+                  <Mail className="w-2.5 h-2.5" />
+                  Email
+                </span>
+              )}
+              {campaign.smsBased && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-600 border border-purple-100">
+                  <MessageSquare className="w-2.5 h-2.5" />
+                  SMS
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 tabular-nums">
+                <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                {campaign.timezone
+                  ? `${describeTimezone(campaign.timezone)}${now ? `, now ${timeIn(campaign.timezone, now)}` : ""}`
+                  : "No time zone for the campaign"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {isOwnerOrAdmin && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={onEdit}
+              className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all"
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Edit</span>
+            </button>
+
+            <div
+              title={
+                stepsCount === 0 &&
+                actionConfig.nextStatus === CampaignStatus.ACTIVE
+                  ? "Add steps to your workflow before activating"
+                  : undefined
+              }
+              className="w-fit"
+            >
+              <Button
+                size="sm"
+                variant={actionConfig.variant}
+                onClick={handleStatusChange}
+                disabled={isTransitionDisabled}
+                className="h-9 px-4 text-xs rounded-xl gap-1.5"
+              >
+                {statusMutation.isPending ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  actionConfig.icon
+                )}
+                {actionConfig.label}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

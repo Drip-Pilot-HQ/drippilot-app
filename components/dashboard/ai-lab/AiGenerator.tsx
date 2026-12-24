@@ -6,11 +6,9 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/branding/Button";
 import { CustomSelect } from "@/components/common/CustomSelect";
-import { TimeSelector } from "@/components/dashboard/campaigns/detail/steps/TimeSelector";
-import {
-  TimezoneSelector,
-  getBrowserTimezone,
-} from "@/components/dashboard/campaigns/detail/steps/TimezoneSelector";
+import { TimeSelect } from "@/components/common/TimeSelect";
+import { TimezoneSelect } from "@/components/common/TimezoneSelect";
+import { useDefaultTimezone } from "@/lib/hooks/use-default-timezone";
 import {
   useEmailAliasesQuery,
   usePhoneNumbersQuery,
@@ -38,11 +36,9 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
   const [phoneAliasId, setPhoneAliasId] = useState("");
   const [sendWindowStart, setSendWindowStart] = useState("");
   const [sendWindowEnd, setSendWindowEnd] = useState("");
-  const [timezone, setTimezone] = useState("");
-
-  useEffect(() => {
-    setTimezone(getBrowserTimezone());
-  }, []);
+  const [chosenTimezone, setChosenTimezone] = useState("");
+  const defaultTimezone = useDefaultTimezone();
+  const timezone = chosenTimezone || defaultTimezone;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -370,27 +366,47 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700 px-1">
+            <label
+              htmlFor="send-window-start"
+              className="text-sm font-semibold text-slate-700 px-1"
+            >
               Send Window Start
             </label>
-            <TimeSelector
+            <TimeSelect
+              id="send-window-start"
+              isOptional
               value={sendWindowStart}
               onChange={setSendWindowStart}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700 px-1">
+            <label
+              htmlFor="send-window-end"
+              className="text-sm font-semibold text-slate-700 px-1"
+            >
               Send Window End
             </label>
-            <TimeSelector value={sendWindowEnd} onChange={setSendWindowEnd} />
+            <TimeSelect
+              id="send-window-end"
+              isOptional
+              value={sendWindowEnd}
+              onChange={setSendWindowEnd}
+            />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700 px-1">
-              Timezone
-            </label>
-            <TimezoneSelector value={timezone} onChange={setTimezone} />
+            <span
+              id="ai-campaign-timezone"
+              className="block text-sm font-semibold text-slate-700 px-1"
+            >
+              Time Zone
+            </span>
+            <TimezoneSelect
+              value={timezone || null}
+              onChange={setChosenTimezone}
+              aria-labelledby="ai-campaign-timezone"
+            />
           </div>
         </div>
       </div>
