@@ -1,22 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MessageSquare, ChevronRight, Moon, X } from "lucide-react";
+import { Mail, MessageSquare, ChevronRight, X } from "lucide-react";
 import { Template, TemplateChannel } from "@/types/template";
 import { ActionConfig, Campaign } from "@/types/campaign";
 import { Button } from "@/components/branding/Button";
 import { TimeSelect } from "@/components/common/TimeSelect";
 import { TemplateDrawer } from "./TemplateDrawer";
-import { useSendingSettingsQuery } from "@/store/server/sending-settings.queries";
 import { useTemplateQuery } from "@/store/server/template.queries";
-import {
-  StepTimezone,
-  findStepTimezone,
-  waitsForMorning,
-} from "@/lib/campaign-time";
+import { StepTimezone, findStepTimezone } from "@/lib/campaign-time";
 import { useDefaultTimezone } from "@/lib/hooks/use-default-timezone";
 import { cn } from "@/lib/utils";
-import { formatClock } from "@/lib/utils/clock";
 import { describeTimezone } from "@/lib/utils/time-zone";
 
 interface ActionStepFormProps {
@@ -49,7 +43,6 @@ export function ActionStepForm({
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const defaultTimezone = useDefaultTimezone();
-  const { data: settings } = useSendingSettingsQuery();
   // The first step of a campaign without a time zone brings one, and the campaign takes it.
   const firstTimezone =
     initialConfig || campaign.timezone ? undefined : defaultTimezone;
@@ -175,13 +168,6 @@ export function ActionStepForm({
           ) : (
             <p>Goes out as soon as a lead reaches this step.</p>
           )}
-          {settings && waitsForMorning(sendAt, timezone, settings) && (
-            <p className="flex items-start gap-1.5 text-indigo-800">
-              <Moon className="mt-px w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              This is in your quiet hours, so the message goes out within an
-              hour after {formatClock(settings.quietHoursEnd)}.
-            </p>
-          )}
         </div>
       </div>
 
@@ -230,12 +216,15 @@ interface TimezoneHintProps {
 /** Says where the send time counts, and how to change that. */
 function TimezoneHint({
   campaign,
-  timezone: { timezone, source },
+  timezone,
   onEditCampaign,
   onFollowCampaign,
 }: TimezoneHintProps) {
-  const name = describeTimezone(timezone);
-  if (source === "step" && campaign.timezone) {
+  const name =
+    timezone.source === "none"
+      ? "the time zone of the workspace"
+      : describeTimezone(timezone.timezone);
+  if (timezone.source === "step" && campaign.timezone) {
     return (
       <p>
         In {name}, only for this step.{" "}
@@ -247,11 +236,13 @@ function TimezoneHint({
   }
   return (
     <p>
-      {source === "campaign"
+      {timezone.source === "campaign"
         ? `In ${name}, as set for this campaign. `
         : `In ${name}. This campaign has no time zone yet. `}
       <HintButton onClick={onEditCampaign}>
-        {source === "campaign" ? "Change time zone" : "Choose a time zone"}
+        {timezone.source === "campaign"
+          ? "Change time zone"
+          : "Choose a time zone"}
       </HintButton>
     </p>
   );

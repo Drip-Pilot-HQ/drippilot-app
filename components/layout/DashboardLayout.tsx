@@ -15,6 +15,7 @@ import {
   LifeBuoy,
   Sparkles,
   Clapperboard,
+  Settings,
 } from "lucide-react";
 import { AppLayout } from "./AppLayout";
 import { useAuthStore } from "@/store/client/useAuthStore";
@@ -61,6 +62,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       name: "Billings",
       href: `${base}/billings`,
       icon: Wallet,
+      allowedRoles: ADMIN_ONLY,
+    },
+    {
+      name: "Settings",
+      href: `${base}/settings`,
+      icon: Settings,
       allowedRoles: ADMIN_ONLY,
     },
     {
