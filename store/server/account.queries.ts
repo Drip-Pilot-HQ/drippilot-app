@@ -42,7 +42,7 @@ export const useUpdateWorkspaceMutation = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, dto }: { id: string; dto: UpdateWorkspaceDto }) => {
-      const { data } = await apiClient.put<Workspace>('/workspace', dto, {
+      const { data } = await apiClient.put<Omit<Workspace, 'role'>>('/workspace', dto, {
         headers: {
           'x-workspace-id': id,
         },
@@ -51,10 +51,9 @@ export const useUpdateWorkspaceMutation = () => {
     },
     onSuccess: (updatedWorkspace) => {
       queryClient.invalidateQueries({ queryKey: ['workspaces'] })
-      const { activeWorkspaceId, setActiveWorkspace } = useAccountStore.getState()
-      if (activeWorkspaceId === updatedWorkspace.id) {
-        setActiveWorkspace(updatedWorkspace)
-      }
+      const { workspaces, setWorkspaces } = useAccountStore.getState()
+      // The answer has no role, and without it an owner would count as a member.
+      setWorkspaces(workspaces.map(w => w.id === updatedWorkspace.id ? { ...w, name: updatedWorkspace.name } : w))
     },
   })
 }
