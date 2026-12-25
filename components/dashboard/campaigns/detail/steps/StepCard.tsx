@@ -44,7 +44,6 @@ interface StepCardProps {
   isEditing: boolean;
   onEditStart: () => void;
   onEditEnd: () => void;
-  isOwnerOrAdmin: boolean;
   onEditCampaign: () => void;
 }
 
@@ -54,7 +53,6 @@ export function StepCard({
   isEditing,
   onEditStart,
   onEditEnd,
-  isOwnerOrAdmin,
   onEditCampaign,
 }: StepCardProps) {
   const updateMutation = useUpdateCampaignStepMutation(campaign.id);
@@ -150,7 +148,7 @@ export function StepCard({
             </span>
           </div>
 
-          {!isEditing && isOwnerOrAdmin && (
+          {!isEditing && (
             <div className="flex items-center gap-0.5 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button
                 onClick={onEditStart}
@@ -184,7 +182,7 @@ export function StepCard({
                 <ActionStepForm
                   campaign={campaign}
                   onEditCampaign={onEditCampaign}
-                  initialTemplateId={step.templateId}
+                  initialTemplate={template}
                   initialConfig={actionConfig}
                   allowedChannels={getAllowedChannels(campaign)}
                   isLoading={updateMutation.isPending}

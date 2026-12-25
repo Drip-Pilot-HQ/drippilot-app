@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { Mail, MessageSquare, ChevronRight, X } from "lucide-react";
-import { Template, TemplateChannel } from "@/types/template";
-import { ActionConfig, Campaign } from "@/types/campaign";
+import { TemplateChannel } from "@/types/template";
+import {
+  ActionConfig,
+  Campaign,
+  CampaignStepTemplateSummary,
+} from "@/types/campaign";
 import { Button } from "@/components/branding/Button";
 import { TimeSelect } from "@/components/common/TimeSelect";
 import { TemplateDrawer } from "./TemplateDrawer";
-import { useTemplateQuery } from "@/store/server/template.queries";
 import { StepTimezone, findStepTimezone } from "@/lib/campaign-time";
 import { useDefaultTimezone } from "@/lib/hooks/use-default-timezone";
 import { cn } from "@/lib/utils";
@@ -17,7 +20,8 @@ interface ActionStepFormProps {
   campaign: Campaign;
   /** Opens the settings of the campaign, with its time zone. */
   onEditCampaign: () => void;
-  initialTemplateId?: string;
+  /** From the step: a member cannot load a template that is not assigned to them. */
+  initialTemplate?: CampaignStepTemplateSummary | null;
   initialConfig?: ActionConfig;
   allowedChannels: TemplateChannel[];
   isLoading: boolean;
@@ -29,7 +33,7 @@ interface ActionStepFormProps {
 export function ActionStepForm({
   campaign,
   onEditCampaign,
-  initialTemplateId,
+  initialTemplate,
   initialConfig,
   allowedChannels,
   isLoading,
@@ -37,7 +41,9 @@ export function ActionStepForm({
   onCancel,
   saveLabel = "Save Step",
 }: ActionStepFormProps) {
-  const [templateId, setTemplateId] = useState(initialTemplateId ?? "");
+  const [selectedTemplate, setSelectedTemplate] = useState(
+    initialTemplate ?? null,
+  );
   const [sendAt, setSendAt] = useState(initialConfig?.sendAt ?? "");
   const [followsCampaign, setFollowsCampaign] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -51,18 +57,12 @@ export function ActionStepForm({
     followsCampaign ? undefined : (initialConfig?.timezone ?? firstTimezone),
   );
 
-  const { data: selectedTemplate } = useTemplateQuery(templateId);
-
   const handleSave = () => {
-    if (!templateId) return;
+    if (!selectedTemplate) return;
     const config: ActionConfig = {};
     if (sendAt) config.sendAt = sendAt;
     if (timezone.source !== "none") config.timezone = timezone.timezone;
-    onSave(templateId, config);
-  };
-
-  const handleTemplateSelect = (template: Template) => {
-    setTemplateId(template.id);
+    onSave(selectedTemplate.id, config);
   };
 
   const isEmailTemplate =
@@ -104,7 +104,7 @@ export function ActionStepForm({
             </span>
             <button
               type="button"
-              onClick={() => setTemplateId("")}
+              onClick={() => setSelectedTemplate(null)}
               className={cn(
                 "p-1 rounded-md transition-all",
                 isEmailTemplate
@@ -183,7 +183,7 @@ export function ActionStepForm({
         <Button
           size="sm"
           onClick={handleSave}
-          disabled={!templateId || isLoading}
+          disabled={!selectedTemplate || isLoading}
           isLoading={isLoading}
           className={cn(
             "transition-all",
@@ -198,8 +198,8 @@ export function ActionStepForm({
       <TemplateDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        onSelect={handleTemplateSelect}
-        selectedTemplateId={templateId}
+        onSelect={setSelectedTemplate}
+        selectedTemplateId={selectedTemplate?.id}
         allowedChannels={allowedChannels}
       />
     </div>
