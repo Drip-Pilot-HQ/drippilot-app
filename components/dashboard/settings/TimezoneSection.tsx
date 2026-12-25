@@ -9,7 +9,8 @@ import { SettingsSection } from "./SettingsSection";
 
 export function TimezoneSection({ settings }: { settings: WorkspaceSettings }) {
   const updateMutation = useUpdateWorkspaceSettingsMutation();
-  const [timezone, setTimezone] = useState(settings.timezone);
+  const [chosen, setChosen] = useState<string>();
+  const timezone = chosen ?? settings.timezone;
 
   return (
     <SettingsSection
@@ -22,6 +23,7 @@ export function TimezoneSection({ settings }: { settings: WorkspaceSettings }) {
         isSaving: updateMutation.isPending,
         onSave: async () => {
           await updateMutation.mutateAsync({ timezone });
+          setChosen(undefined);
           toast.success("Time zone saved");
         },
       }}
@@ -29,7 +31,7 @@ export function TimezoneSection({ settings }: { settings: WorkspaceSettings }) {
       <div className="space-y-1.5">
         <TimezoneSelect
           value={timezone}
-          onChange={setTimezone}
+          onChange={setChosen}
           aria-labelledby="workspace-timezone-title"
           aria-describedby="workspace-timezone-description workspace-timezone-note"
         />

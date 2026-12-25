@@ -18,8 +18,8 @@ import {
   useDeleteWorkspaceMutation,
   useUpdateWorkspaceMutation,
 } from "@/store/server/account.queries";
+import { useOpenWorkspace } from "@/lib/hooks/use-open-workspace";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/branding/ConfirmProvider";
 import { toast } from "sonner";
 import {
@@ -132,8 +132,7 @@ function RenameDialog({
 }
 
 export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
-  const router = useRouter();
-  const { setActiveWorkspace } = useAccountStore();
+  const openWorkspace = useOpenWorkspace();
   const activeWorkspaceId = useAccountStore((s) => s.activeWorkspaceId);
   const deleteMutation = useDeleteWorkspaceMutation();
   const confirm = useConfirm();
@@ -144,11 +143,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const isOwnerOrAdmin =
     workspace.role === WorkspaceRole.OWNER ||
     workspace.role === WorkspaceRole.ADMIN;
-
-  const handleSelect = () => {
-    setActiveWorkspace(workspace);
-    router.push("/dashboard");
-  };
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -177,7 +171,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   return (
     <>
       <div
-        onClick={handleSelect}
+        onClick={() => openWorkspace(workspace)}
         className={cn(
           "group relative flex items-center justify-between p-4 rounded-2xl border transition-all duration-200 cursor-pointer overflow-hidden",
           isActive

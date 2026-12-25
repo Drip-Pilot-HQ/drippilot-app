@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
   Users,
   Flame,
@@ -16,7 +15,7 @@ import {
   Medal,
 } from "lucide-react";
 import { useOwnedWorkspacesAnalyticsQuery } from "@/store/server/analytics.queries";
-import { useAccountStore } from "@/store/client/useAccountStore";
+import { useOpenWorkspace } from "@/lib/hooks/use-open-workspace";
 import { WorkspaceRole } from "@/types/account";
 import type { WorkspaceSummary } from "@/types/analytics";
 import { StatCard } from "@/components/dashboard/overview/StatCard";
@@ -331,8 +330,7 @@ function WorkspaceCard({
 
 export function WorkspaceAnalyticsClient() {
   const { data: workspaces, isLoading } = useOwnedWorkspacesAnalyticsQuery();
-  const { setActiveWorkspace } = useAccountStore();
-  const router = useRouter();
+  const openWorkspace = useOpenWorkspace();
 
   const aggregate = useMemo(() => {
     if (!workspaces?.length) return null;
@@ -361,14 +359,12 @@ export function WorkspaceAnalyticsClient() {
     [workspaces],
   );
 
-  const handleOpen = (ws: WorkspaceSummary) => {
-    setActiveWorkspace({
+  const handleOpen = (ws: WorkspaceSummary) =>
+    openWorkspace({
       id: ws.workspaceId,
       name: ws.workspaceName,
       role: WorkspaceRole.OWNER,
     });
-    router.push("/dashboard");
-  };
 
   if (isLoading) {
     return (
