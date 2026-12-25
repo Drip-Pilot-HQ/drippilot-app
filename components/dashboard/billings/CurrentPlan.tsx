@@ -23,18 +23,11 @@ import {
 } from "@/config/billing.config";
 import type { SubscriptionStatus } from "@/types/billings";
 import { toast } from "sonner";
+import { formatDate } from "./plan-change";
+import { ScheduledChangeNotice } from "./ScheduledChangeNotice";
 
 interface CurrentPlanProps {
   subscription: SubscriptionStatus;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export function CurrentPlan({ subscription }: CurrentPlanProps) {
@@ -60,8 +53,9 @@ export function CurrentPlan({ subscription }: CurrentPlanProps) {
   const handleCancel = async () => {
     const ok = await confirm({
       title: "Cancel Subscription",
-      description:
-        "Your subscription stays active until the end of the current billing period. You can resume anytime before it expires.",
+      description: subscription.scheduledChange
+        ? "Your subscription stays active until the end of the current billing period, and your planned change is dropped. You can resume anytime before it expires."
+        : "Your subscription stays active until the end of the current billing period. You can resume anytime before it expires.",
       confirmLabel: "Yes, Cancel",
       cancelLabel: "Keep Subscription",
       variant: "danger",
@@ -147,6 +141,13 @@ export function CurrentPlan({ subscription }: CurrentPlanProps) {
             </p>
           </div>
         </div>
+      )}
+
+      {subscription.scheduledChange && !isCanceling && (
+        <ScheduledChangeNotice
+          subscription={subscription}
+          change={subscription.scheduledChange}
+        />
       )}
 
       {/* Header */}
