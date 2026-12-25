@@ -183,7 +183,8 @@ export function StepCard({
                   campaign={campaign}
                   onEditCampaign={onEditCampaign}
                   initialTemplate={template}
-                  initialConfig={actionConfig}
+                  // An old step can be without settings: it is still not a new step.
+                  initialConfig={actionConfig ?? {}}
                   allowedChannels={getAllowedChannels(campaign)}
                   isLoading={updateMutation.isPending}
                   onSave={handleUpdateAction}
