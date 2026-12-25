@@ -9,12 +9,10 @@ import {
   AlertCircle,
   CheckCircle2,
   Tag as TagIcon,
-  ShieldAlert,
   Info,
 } from "lucide-react";
 import { CustomSelect } from "@/components/common/CustomSelect";
 import { CharacterCounter } from "@/components/common/CharacterCounter";
-import { toast } from "sonner";
 import { CreateTemplateDto, Template, TemplateChannel } from "@/types/template";
 import {
   useCreateTemplateMutation,
@@ -35,14 +33,6 @@ interface CreateTemplateDialogProps {
   defaultFolderId?: string | null;
 }
 
-function normalizeOptOut(content: string): string {
-  const stripped = content
-    .replace(/\n*Reply STOP to unsubscribe/gi, "")
-    .trimEnd();
-  if (stripped.includes("STOP to Opt Out")) return stripped;
-  return stripped ? `${stripped}\n\nSTOP to Opt Out` : "STOP to Opt Out";
-}
-
 export function CreateTemplateDialog({
   isOpen,
   onClose,
@@ -56,10 +46,7 @@ export function CreateTemplateDialog({
       return {
         name: editTemplate.name,
         subject: editTemplate.subject || "",
-        content:
-          editTemplate.templateChannel === TemplateChannel.SMS
-            ? normalizeOptOut(editTemplate.content)
-            : editTemplate.content,
+        content: editTemplate.content,
         templateChannel: editTemplate.templateChannel,
         folderId: editTemplate.folderId ?? undefined,
       };
@@ -84,15 +71,6 @@ export function CreateTemplateDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validation.isValid) return;
-
-    if (formData.templateChannel === TemplateChannel.SMS) {
-      if (!formData.content.includes("STOP to Opt Out")) {
-        toast.error(
-          'Compliance Error: SMS templates must include "STOP to Opt Out" for TCPA compliance.',
-        );
-        return;
-      }
-    }
 
     try {
       if (editTemplate) {
@@ -205,7 +183,6 @@ export function CreateTemplateDialog({
                   setFormData((prev) => ({
                     ...prev,
                     templateChannel: TemplateChannel.SMS,
-                    content: normalizeOptOut(prev.content),
                   }))
                 }
                 className={cn(
@@ -358,47 +335,14 @@ export function CreateTemplateDialog({
                     isSMS={formData.templateChannel === TemplateChannel.SMS}
                   />
 
-                  {/* Compliance Notices */}
-                  {formData.templateChannel === TemplateChannel.SMS ? (
-                    <div
-                      className={cn(
-                        "mt-2 p-3 rounded-xl border flex items-start gap-3 transition-all",
-                        formData.content.includes("STOP to Opt Out")
-                          ? "bg-emerald-50/50 border-emerald-100 text-emerald-600"
-                          : "bg-rose-50 border-rose-100 text-rose-600",
-                      )}
-                    >
-                      {formData.content.includes("STOP to Opt Out") ? (
-                        <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-                      ) : (
-                        <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
-                      )}
-                      <div className="space-y-1">
-                        <p className="text-[11px] font-black uppercase tracking-wider leading-none">
-                          TCPA Compliance
-                        </p>
-                        <p className="text-[10px] font-medium leading-relaxed">
-                          {formData.content.includes("STOP to Opt Out")
-                            ? "Compliance phrase detected. We recommend placing it at the very end of your message."
-                            : 'Required: You must include "STOP to Opt Out" at the end of your SMS to comply with messaging regulations.'}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-2 p-3 rounded-xl border border-blue-100 bg-blue-50/50 text-blue-600 flex items-start gap-3">
-                      <Info className="w-4 h-4 mt-0.5 shrink-0" />
-                      <div className="space-y-1">
-                        <p className="text-[11px] font-black uppercase tracking-wider leading-none">
-                          Email Formatting
-                        </p>
-                        <p className="text-[10px] font-medium leading-relaxed">
-                          &quot;STOP to Opt Out&quot; is automatically added to
-                          email template while sending, so you don&apos;t have
-                          to add here.
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                  <div className="mt-2 p-3 rounded-xl border border-blue-100 bg-blue-50/50 text-blue-600 flex items-start gap-3">
+                    <Info className="w-4 h-4 mt-0.5 shrink-0" />
+                    <p className="text-[11px] font-medium leading-relaxed">
+                      {formData.templateChannel === TemplateChannel.SMS
+                        ? "We add “STOP to Opt Out” at the end when you save, unless your text already says how to stop. It takes 17 characters."
+                        : "We add an unsubscribe line to every email when it is sent."}
+                    </p>
+                  </div>
                 </div>
                 {!validation.isValid && (
                   <div className="space-y-1 mt-3 px-1">
@@ -431,13 +375,7 @@ export function CreateTemplateDialog({
             <Button
               type="submit"
               form="template-form"
-              disabled={
-                isLoading ||
-                !formData.name ||
-                !validation.isValid ||
-                (formData.templateChannel === TemplateChannel.SMS &&
-                  !formData.content.includes("STOP to Opt Out"))
-              }
+              disabled={isLoading || !formData.name || !validation.isValid}
               className="flex-2 rounded-xl h-12"
             >
               {isLoading ? (
