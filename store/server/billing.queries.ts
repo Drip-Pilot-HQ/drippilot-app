@@ -26,7 +26,8 @@ export const useSubscriptionQuery = (enabled = true) => {
   return useQuery({
     queryKey: billingKeys.subscription,
     queryFn: async () => {
-      const { data } = await apiClient.get<SubscriptionStatus>('/billing/subscription');
+      // A workspace without a plan yet is no error: the pages show what is missing.
+      const { data } = await apiClient.get<SubscriptionStatus>('/billing/subscription', { skipErrorToastFor: [404] });
       return data;
     },
     enabled,

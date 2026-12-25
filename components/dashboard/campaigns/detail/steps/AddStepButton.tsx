@@ -17,11 +17,13 @@ import { DelayStepForm } from "./DelayStepForm";
 interface AddStepButtonProps {
   campaign: Campaign;
   allowedChannels: TemplateChannel[];
+  onEditCampaign: () => void;
 }
 
 export function AddStepButton({
   campaign,
   allowedChannels,
+  onEditCampaign,
 }: AddStepButtonProps) {
   const [selectedType, setSelectedType] = useState<CampaignStepType | null>(
     null,
@@ -90,7 +92,8 @@ export function AddStepButton({
 
         {isAction ? (
           <ActionStepForm
-            campaignId={campaign.id}
+            campaign={campaign}
+            onEditCampaign={onEditCampaign}
             allowedChannels={allowedChannels}
             isLoading={createMutation.isPending}
             onSave={handleCreateAction}

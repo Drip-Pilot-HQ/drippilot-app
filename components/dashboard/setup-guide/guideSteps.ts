@@ -77,6 +77,9 @@ export const GUIDE_STEPS: GuideStep[] = [
       { text: 'Head to "Campaigns" and click New Campaign.' },
       { text: "Choose your campaign type: Email, Phone/SMS, or Both." },
       { text: "Select the alias(es) you created in Step 1." },
+      {
+        text: "Choose the time zone of your leads. All send times count in it.",
+      },
       { text: "Give it a name and save to open the step builder." },
     ],
     tip: "Start with a single channel to keep things simple.",
@@ -92,8 +95,8 @@ export const GUIDE_STEPS: GuideStep[] = [
     color: "primary",
     subSteps: [
       {
-        text: "Add an Action Step — pick a template. Optionally set a timezone and send time.",
-        note: "Great for targeting specific regions",
+        text: "Add an Action Step — pick a template. Optionally set a send time.",
+        note: "It counts in the time zone of the campaign",
       },
       {
         text: "Add a Delay Step — how long to wait before the next message.",

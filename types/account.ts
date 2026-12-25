@@ -45,6 +45,7 @@ export interface WorkspaceMember {
 
 export interface CreateWorkspaceDto {
   name: string;
+  timezone: string;
 }
 
 export interface UpdateWorkspaceDto {

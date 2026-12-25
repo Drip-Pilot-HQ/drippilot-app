@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   useAccountStore,
   selectActiveWorkspace,
 } from "@/store/client/useAccountStore";
 import { useWorkspacesQuery } from "@/store/server/account.queries";
+import { useOpenWorkspace } from "@/lib/hooks/use-open-workspace";
 import { cn } from "@/lib/utils";
 import { WorkspaceSwitcherSkeleton } from "./WorkspaceSwitcherSkeleton";
 import { WorkspaceDropdown } from "./WorkspaceDropdown";
@@ -19,7 +19,7 @@ export function WorkspaceContextSwitcher({
   collapsed = false,
 }: WorkspaceContextSwitcherProps) {
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const openWorkspace = useOpenWorkspace();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -59,10 +59,8 @@ export function WorkspaceContextSwitcher({
   }, []);
 
   const handleSwitch = (workspace: (typeof workspaces)[0]) => {
-    setActiveWorkspace(workspace);
     setIsOpen(false);
-    queryClient.clear();
-    router.push("/dashboard");
+    openWorkspace(workspace);
   };
 
   if (isLoading && !activeWorkspaceId) {

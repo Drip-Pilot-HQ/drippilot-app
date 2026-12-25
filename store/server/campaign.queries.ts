@@ -68,6 +68,8 @@ export const useUpdateCampaignMutation = () => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] })
       queryClient.invalidateQueries({ queryKey: ['campaign', data.id] })
+      // A new time zone also changes the steps.
+      queryClient.invalidateQueries({ queryKey: ['campaign-steps', data.id] })
     },
   })
 }
@@ -118,6 +120,8 @@ export const useCreateCampaignStepMutation = (campaignId: string) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaign-steps', campaignId] })
+      // A campaign without a time zone takes the one of its steps.
+      queryClient.invalidateQueries({ queryKey: ['campaign', campaignId] })
     },
   })
 }
@@ -134,6 +138,7 @@ export const useUpdateCampaignStepMutation = (campaignId: string) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaign-steps', campaignId] })
+      queryClient.invalidateQueries({ queryKey: ['campaign', campaignId] })
     },
   })
 }
@@ -150,7 +155,7 @@ export const useDeleteCampaignStepMutation = (campaignId: string) => {
   })
 }
 
-export const useEnrolledLeadsQuery = (campaignId: string, query: GetEnrolledLeadsDto = {}, enabled = true) => {
+export const useEnrolledLeadsQuery = (campaignId: string, query: GetEnrolledLeadsDto = {}) => {
   return useQuery({
     queryKey: ['enrolled-leads', campaignId, query],
     queryFn: async () => {
@@ -160,7 +165,7 @@ export const useEnrolledLeadsQuery = (campaignId: string, query: GetEnrolledLead
       )
       return data
     },
-    enabled: !!campaignId && enabled,
+    enabled: !!campaignId,
   })
 }
 
@@ -225,7 +230,7 @@ export const useAssignCampaignMutation = () => {
   })
 }
 
-export const useExecutionLogsQuery = (campaignId: string, query: GetExecutionLogsDto = {}, enabled = true) => {
+export const useExecutionLogsQuery = (campaignId: string, query: GetExecutionLogsDto = {}) => {
   return useQuery({
     queryKey: ['execution-logs', campaignId, query],
     queryFn: async () => {
@@ -235,6 +240,6 @@ export const useExecutionLogsQuery = (campaignId: string, query: GetExecutionLog
       )
       return data
     },
-    enabled: !!campaignId && enabled,
+    enabled: !!campaignId,
   })
 }
