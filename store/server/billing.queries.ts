@@ -10,6 +10,7 @@ import type {
   OverageStatus,
   CreateSubscriptionDto,
   ChangePlanDto,
+  PlanChangeResult,
   AddAddonDto,
   RemoveAddonDto,
 } from '@/types/billings';
@@ -63,7 +64,7 @@ export const useDowngradeSubscriptionMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (dto: ChangePlanDto) => {
-      const { data } = await apiClient.patch<{ success: boolean }>('/billing/subscription/downgrade', dto);
+      const { data } = await apiClient.patch<PlanChangeResult>('/billing/subscription/downgrade', dto);
       return data;
     },
     onSuccess: () => {
@@ -71,6 +72,21 @@ export const useDowngradeSubscriptionMutation = () => {
       queryClient.invalidateQueries({ queryKey: billingKeys.limits });
       queryClient.invalidateQueries({ queryKey: billingKeys.creditBalance });
       queryClient.invalidateQueries({ queryKey: ['billing', 'credits', 'history'] });
+    },
+  });
+};
+
+export const useTakeBackPlanChangeMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.delete<{ success: boolean }>('/billing/subscription/scheduled-change');
+      return data;
+    },
+    // Also after an error: the new plan can have started in the meantime.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: billingKeys.subscription });
+      queryClient.invalidateQueries({ queryKey: billingKeys.limits });
     },
   });
 };

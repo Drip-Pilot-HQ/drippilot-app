@@ -23,25 +23,33 @@ import {
   useUpgradeSubscriptionMutation,
   useDowngradeSubscriptionMutation,
 } from "@/store/server/billing.queries";
-import type { SubscriptionStatus, Addon } from "@/types/billings";
+import type {
+  Addon,
+  PlanLimitViolation,
+  SubscriptionStatus,
+} from "@/types/billings";
 import { toast } from "sonner";
-import axios, { AxiosError } from "axios";
+import {
+  describeChange,
+  formatDate,
+  planLabel,
+  type PlanChangeTarget,
+} from "./plan-change";
+import { PlanLimitsNotice } from "./PlanLimitsNotice";
 
 interface PlanActionsProps {
   subscription: SubscriptionStatus;
   addons: Addon[];
 }
 
-interface PlanChangeTarget {
-  planId: PlanId;
-  interval: BillingInterval;
-  direction: "upgrade" | "downgrade";
-}
-
 export function PlanActions({ subscription, addons }: PlanActionsProps) {
   const [pendingChange, setPendingChange] = useState<PlanChangeTarget | null>(
     null,
   );
+  const [refused, setRefused] = useState<{
+    planName: string;
+    violations: PlanLimitViolation[];
+  } | null>(null);
 
   const upgradeMutation = useUpgradeSubscriptionMutation();
   const downgradeMutation = useDowngradeSubscriptionMutation();
@@ -81,26 +89,30 @@ export function PlanActions({ subscription, addons }: PlanActionsProps) {
   const handleConfirmChange = async () => {
     if (!pendingChange) return;
     const { planId, interval, direction } = pendingChange;
+    const change = { newPlanId: planId, interval };
+    const label = planLabel(planId, interval);
+    setRefused(null);
 
     try {
-      if (planId === currentPlanId) {
-        // Interval-only switch — treat as upgrade to yearly, downgrade to monthly
-        if (interval === "yearly") {
-          await upgradeMutation.mutateAsync({ newPlanId: planId, interval });
-        } else {
-          await downgradeMutation.mutateAsync({ newPlanId: planId, interval });
-        }
-      } else if (direction === "upgrade") {
-        await upgradeMutation.mutateAsync({ newPlanId: planId, interval });
-      } else {
-        await downgradeMutation.mutateAsync({ newPlanId: planId, interval });
+      if (direction === "upgrade") {
+        await upgradeMutation.mutateAsync(change);
+        toast.success(`You are on ${label} now.`);
+        return;
       }
-      toast.success("Plan updated successfully.");
-    } catch (err: unknown) {
-      const message = axios.isAxiosError(err)
-        ? (err as AxiosError<{ message: string }>)?.response?.data?.message
-        : "Failed to change plan.";
-      toast.error(message ?? "Failed to change plan.");
+      const { success, violations } =
+        await downgradeMutation.mutateAsync(change);
+      if (success) {
+        toast.success(
+          `${label} starts ${subscription.currentPeriodEnd ? `on ${formatDate(subscription.currentPeriodEnd)}` : "when your current period ends"}.`,
+        );
+      } else {
+        setRefused({
+          planName: PLAN_CONFIGS[planId].displayName,
+          violations: violations ?? [],
+        });
+      }
+    } catch {
+      // The API client has shown the reason.
     } finally {
       setPendingChange(null);
     }
@@ -117,17 +129,11 @@ export function PlanActions({ subscription, addons }: PlanActionsProps) {
 
   if (upgrades.length === 0 && downgrades.length === 0) return null;
 
-  const buildConfirmDescription = (change: PlanChangeTarget) => {
-    const plan = PLAN_CONFIGS[change.planId];
-    const price = getPlanPrice(change.planId, change.interval);
-    const intervalLabel = change.interval === "yearly" ? "annually" : "monthly";
-
-    if (change.planId === currentPlanId) {
-      return `You're switching billing from ${currentInterval} to ${change.interval}. Drip Pilot will charge your active payment method on file $${price}/mo billed ${intervalLabel}. Changes take effect at the next billing cycle.`;
-    }
-
-    return `You're ${change.direction === "upgrade" ? "upgrading" : "downgrading"} to the ${plan.displayName} plan (${change.interval}). Drip Pilot will charge your active payment method on file $${price}/mo billed ${intervalLabel}. Changes take effect immediately (upgrades) or at next cycle (downgrades).`;
-  };
+  const downgradeBlock = subscription.cancelAtPeriodEnd
+    ? "Your plan is set to cancel. Resume it to choose a smaller plan."
+    : subscription.scheduledChange
+      ? "You have already chosen a plan for the next period. Keep your current plan first to choose another one."
+      : null;
 
   return (
     <div className="bg-white border border-slate-100 rounded-[32px] p-5 sm:p-8 shadow-sm space-y-6">
@@ -236,6 +242,11 @@ export function PlanActions({ subscription, addons }: PlanActionsProps) {
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
             Downgrades
           </p>
+          <p className="text-xs text-slate-500 font-medium">
+            {downgradeBlock ??
+              "A smaller plan starts when your current period ends. Until then nothing changes."}
+          </p>
+          {refused && <PlanLimitsNotice {...refused} />}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {downgrades.map((change) => {
               const plan = PLAN_CONFIGS[change.planId];
@@ -248,8 +259,8 @@ export function PlanActions({ subscription, addons }: PlanActionsProps) {
                 <button
                   key={`${change.planId}-${change.interval}`}
                   onClick={() => setPendingChange(change)}
-                  disabled={isMutating}
-                  className="group flex flex-col p-4 rounded-2xl border-2 border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 transition-all text-left disabled:opacity-50"
+                  disabled={isMutating || downgradeBlock !== null}
+                  className="group flex flex-col p-4 rounded-2xl border-2 border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 transition-all text-left disabled:opacity-50 disabled:pointer-events-none"
                 >
                   <div className="flex items-center justify-between w-full">
                     <div className="flex items-center gap-3 w-[70%]">
@@ -267,7 +278,7 @@ export function PlanActions({ subscription, addons }: PlanActionsProps) {
                             : `${plan.displayName}`}
                         </p>
                         <p className="text-xs text-slate-400 font-medium capitalize truncate">
-                          {change.interval} · effect next cycle
+                          {change.interval} billing
                         </p>
                       </div>
                     </div>
@@ -321,7 +332,7 @@ export function PlanActions({ subscription, addons }: PlanActionsProps) {
               ? `Switch to ${pendingChange.interval} billing`
               : `${pendingChange.direction === "upgrade" ? "Upgrade" : "Downgrade"} to ${PLAN_CONFIGS[pendingChange.planId].displayName}`
           }
-          description={buildConfirmDescription(pendingChange)}
+          description={describeChange(pendingChange, subscription)}
           confirmLabel="Confirm Change"
           cancelLabel="Cancel"
           variant={

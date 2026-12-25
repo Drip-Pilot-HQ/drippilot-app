@@ -12,6 +12,27 @@ export interface SubscriptionStatus {
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  /** Only when another plan starts after the paid period. */
+  scheduledChange?: ScheduledChange;
+}
+
+export interface ScheduledChange {
+  planId: PlanId;
+  planName: string;
+  billingInterval: BillingInterval;
+  startsAt: string;
+}
+
+/** What the workspace has too much of for a smaller plan. */
+export interface PlanLimitViolation {
+  resource: string;
+  current: number;
+  newLimit: number;
+}
+
+export interface PlanChangeResult {
+  success: boolean;
+  violations?: PlanLimitViolation[];
 }
 
 export interface SubscriptionCheckoutResponse {
