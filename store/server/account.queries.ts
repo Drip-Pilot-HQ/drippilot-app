@@ -42,7 +42,7 @@ export const useUpdateWorkspaceMutation = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, dto }: { id: string; dto: UpdateWorkspaceDto }) => {
-      const { data } = await apiClient.put<Workspace>('/workspace', dto, {
+      const { data } = await apiClient.put<Omit<Workspace, 'role'>>('/workspace', dto, {
         headers: {
           'x-workspace-id': id,
         },
@@ -51,10 +51,9 @@ export const useUpdateWorkspaceMutation = () => {
     },
     onSuccess: (updatedWorkspace) => {
       queryClient.invalidateQueries({ queryKey: ['workspaces'] })
-      const { activeWorkspaceId, setActiveWorkspace } = useAccountStore.getState()
-      if (activeWorkspaceId === updatedWorkspace.id) {
-        setActiveWorkspace(updatedWorkspace)
-      }
+      const { workspaces, setWorkspaces } = useAccountStore.getState()
+      // The answer has no role, and without it an owner would count as a member.
+      setWorkspaces(workspaces.map(w => w.id === updatedWorkspace.id ? { ...w, name: updatedWorkspace.name } : w))
     },
   })
 }
@@ -70,13 +69,16 @@ export const useDeleteWorkspaceMutation = () => {
       })
     },
     onSuccess: (_, deletedId) => {
-      queryClient.invalidateQueries({ queryKey: ['workspaces'] })
       const store = useAccountStore.getState()
-      if (store.activeWorkspaceId === deletedId) {
-        const remaining = store.workspaces.filter(w => w.id !== deletedId)
-        if (remaining[0]) store.setActiveWorkspace(remaining[0])
-        else store.clearAccountState()
+      if (store.activeWorkspaceId !== deletedId) {
+        queryClient.invalidateQueries({ queryKey: ['workspaces'] })
+        return
       }
+      const remaining = store.workspaces.filter(w => w.id !== deletedId)
+      if (remaining[0]) store.setActiveWorkspace(remaining[0])
+      else store.clearAccountState()
+      // Everything that is loaded belongs to the deleted workspace. The open page loads its part again.
+      queryClient.resetQueries()
     },
   })
 }

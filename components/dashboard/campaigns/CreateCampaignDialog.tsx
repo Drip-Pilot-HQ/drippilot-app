@@ -66,7 +66,8 @@ export function CreateCampaignDialog({
     formData.name.trim().length > 0 &&
     (formData.emailBased === true || formData.smsBased === true) &&
     (!formData.emailBased || !!formData.emailAliasId) &&
-    (!formData.smsBased || !!formData.phoneAliasId);
+    (!formData.smsBased || !!formData.phoneAliasId) &&
+    (!!editCampaign || !!timezone);
 
   const toggleEmail = () => {
     const next = !formData.emailBased;
@@ -311,7 +312,12 @@ export function CreateCampaignDialog({
             id="campaign-timezone"
             className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1"
           >
-            Time zone
+            Time zone{" "}
+            {!editCampaign && (
+              <span className="text-rose-600" aria-hidden="true">
+                *
+              </span>
+            )}
           </span>
           <TimezoneSelect
             value={timezone || null}
@@ -353,7 +359,7 @@ function TimezoneHelp({ campaign, timezone }: TimezoneHelpProps) {
   if (hasNoTimezone) {
     return hasStepTimezones
       ? "The steps have different time zones. Choose one to use it for all of them."
-      : "Send times count in UTC until you choose a time zone.";
+      : "Send times follow the time zone of the workspace until you choose one.";
   }
   return "Send times and quiet hours count in this time zone.";
 }

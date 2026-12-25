@@ -17,8 +17,3 @@ export function formatClock(clock: string): string {
 export function minutesBetween(start: string, end: string): number {
   return (toMinutes(end) - toMinutes(start) + DAY_MINUTES) % DAY_MINUTES;
 }
-
-/** Also right for hours that go past midnight. */
-export function isBetween(clock: string, start: string, end: string): boolean {
-  return minutesBetween(start, clock) < minutesBetween(start, end);
-}

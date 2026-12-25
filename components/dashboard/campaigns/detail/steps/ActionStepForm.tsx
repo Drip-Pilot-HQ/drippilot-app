@@ -1,29 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MessageSquare, ChevronRight, Moon, X } from "lucide-react";
-import { Template, TemplateChannel } from "@/types/template";
-import { ActionConfig, Campaign } from "@/types/campaign";
+import { Mail, MessageSquare, ChevronRight, X } from "lucide-react";
+import { TemplateChannel } from "@/types/template";
+import {
+  ActionConfig,
+  Campaign,
+  CampaignStepTemplateSummary,
+} from "@/types/campaign";
 import { Button } from "@/components/branding/Button";
 import { TimeSelect } from "@/components/common/TimeSelect";
 import { TemplateDrawer } from "./TemplateDrawer";
-import { useSendingSettingsQuery } from "@/store/server/sending-settings.queries";
-import { useTemplateQuery } from "@/store/server/template.queries";
-import {
-  StepTimezone,
-  findStepTimezone,
-  waitsForMorning,
-} from "@/lib/campaign-time";
+import { StepTimezone, findStepTimezone } from "@/lib/campaign-time";
 import { useDefaultTimezone } from "@/lib/hooks/use-default-timezone";
 import { cn } from "@/lib/utils";
-import { formatClock } from "@/lib/utils/clock";
 import { describeTimezone } from "@/lib/utils/time-zone";
 
 interface ActionStepFormProps {
   campaign: Campaign;
   /** Opens the settings of the campaign, with its time zone. */
   onEditCampaign: () => void;
-  initialTemplateId?: string;
+  /** From the step: a member cannot load a template that is not assigned to them. */
+  initialTemplate?: CampaignStepTemplateSummary | null;
   initialConfig?: ActionConfig;
   allowedChannels: TemplateChannel[];
   isLoading: boolean;
@@ -35,7 +33,7 @@ interface ActionStepFormProps {
 export function ActionStepForm({
   campaign,
   onEditCampaign,
-  initialTemplateId,
+  initialTemplate,
   initialConfig,
   allowedChannels,
   isLoading,
@@ -43,13 +41,14 @@ export function ActionStepForm({
   onCancel,
   saveLabel = "Save Step",
 }: ActionStepFormProps) {
-  const [templateId, setTemplateId] = useState(initialTemplateId ?? "");
+  const [selectedTemplate, setSelectedTemplate] = useState(
+    initialTemplate ?? null,
+  );
   const [sendAt, setSendAt] = useState(initialConfig?.sendAt ?? "");
   const [followsCampaign, setFollowsCampaign] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const defaultTimezone = useDefaultTimezone();
-  const { data: settings } = useSendingSettingsQuery();
   // The first step of a campaign without a time zone brings one, and the campaign takes it.
   const firstTimezone =
     initialConfig || campaign.timezone ? undefined : defaultTimezone;
@@ -58,18 +57,12 @@ export function ActionStepForm({
     followsCampaign ? undefined : (initialConfig?.timezone ?? firstTimezone),
   );
 
-  const { data: selectedTemplate } = useTemplateQuery(templateId);
-
   const handleSave = () => {
-    if (!templateId) return;
+    if (!selectedTemplate) return;
     const config: ActionConfig = {};
     if (sendAt) config.sendAt = sendAt;
     if (timezone.source !== "none") config.timezone = timezone.timezone;
-    onSave(templateId, config);
-  };
-
-  const handleTemplateSelect = (template: Template) => {
-    setTemplateId(template.id);
+    onSave(selectedTemplate.id, config);
   };
 
   const isEmailTemplate =
@@ -111,7 +104,7 @@ export function ActionStepForm({
             </span>
             <button
               type="button"
-              onClick={() => setTemplateId("")}
+              onClick={() => setSelectedTemplate(null)}
               className={cn(
                 "p-1 rounded-md transition-all",
                 isEmailTemplate
@@ -175,13 +168,6 @@ export function ActionStepForm({
           ) : (
             <p>Goes out as soon as a lead reaches this step.</p>
           )}
-          {settings && waitsForMorning(sendAt, timezone, settings) && (
-            <p className="flex items-start gap-1.5 text-indigo-800">
-              <Moon className="mt-px w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              This is in your quiet hours, so the message goes out within an
-              hour after {formatClock(settings.quietHoursEnd)}.
-            </p>
-          )}
         </div>
       </div>
 
@@ -197,7 +183,7 @@ export function ActionStepForm({
         <Button
           size="sm"
           onClick={handleSave}
-          disabled={!templateId || isLoading}
+          disabled={!selectedTemplate || isLoading}
           isLoading={isLoading}
           className={cn(
             "transition-all",
@@ -212,8 +198,8 @@ export function ActionStepForm({
       <TemplateDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        onSelect={handleTemplateSelect}
-        selectedTemplateId={templateId}
+        onSelect={setSelectedTemplate}
+        selectedTemplateId={selectedTemplate?.id}
         allowedChannels={allowedChannels}
       />
     </div>
@@ -230,12 +216,15 @@ interface TimezoneHintProps {
 /** Says where the send time counts, and how to change that. */
 function TimezoneHint({
   campaign,
-  timezone: { timezone, source },
+  timezone,
   onEditCampaign,
   onFollowCampaign,
 }: TimezoneHintProps) {
-  const name = describeTimezone(timezone);
-  if (source === "step" && campaign.timezone) {
+  const name =
+    timezone.source === "none"
+      ? "the time zone of the workspace"
+      : describeTimezone(timezone.timezone);
+  if (timezone.source === "step" && campaign.timezone) {
     return (
       <p>
         In {name}, only for this step.{" "}
@@ -247,11 +236,13 @@ function TimezoneHint({
   }
   return (
     <p>
-      {source === "campaign"
+      {timezone.source === "campaign"
         ? `In ${name}, as set for this campaign. `
         : `In ${name}. This campaign has no time zone yet. `}
       <HintButton onClick={onEditCampaign}>
-        {source === "campaign" ? "Change time zone" : "Choose a time zone"}
+        {timezone.source === "campaign"
+          ? "Change time zone"
+          : "Choose a time zone"}
       </HintButton>
     </p>
   );

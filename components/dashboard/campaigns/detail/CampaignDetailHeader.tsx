@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { Campaign, CampaignStatus } from "@/types/campaign";
 import { useUpdateCampaignStatusMutation } from "@/store/server/campaign.queries";
 import { Button } from "@/components/branding/Button";
-import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 import { useNow } from "@/lib/hooks/use-now";
 import { cn } from "@/lib/utils";
 import { describeTimezone, timeIn } from "@/lib/utils/time-zone";
@@ -69,13 +68,13 @@ function getActionConfig(status: CampaignStatus): {
   };
 }
 
+/** For everybody who can open the campaign: a member sees only assigned campaigns, and may work with those. */
 export function CampaignDetailHeader({
   campaign,
   stepsCount,
   onEdit,
 }: CampaignDetailHeaderProps) {
   const router = useRouter();
-  const { isOwnerOrAdmin } = useWorkspaceRole();
   const now = useNow();
   const statusMutation = useUpdateCampaignStatusMutation();
 
@@ -159,42 +158,40 @@ export function CampaignDetailHeader({
           </div>
         </div>
 
-        {isOwnerOrAdmin && (
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={onEdit}
-              className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Edit</span>
-            </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={onEdit}
+            className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all"
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Edit</span>
+          </button>
 
-            <div
-              title={
-                stepsCount === 0 &&
-                actionConfig.nextStatus === CampaignStatus.ACTIVE
-                  ? "Add steps to your workflow before activating"
-                  : undefined
-              }
-              className="w-fit"
+          <div
+            title={
+              stepsCount === 0 &&
+              actionConfig.nextStatus === CampaignStatus.ACTIVE
+                ? "Add steps to your workflow before activating"
+                : undefined
+            }
+            className="w-fit"
+          >
+            <Button
+              size="sm"
+              variant={actionConfig.variant}
+              onClick={handleStatusChange}
+              disabled={isTransitionDisabled}
+              className="h-9 px-4 text-xs rounded-xl gap-1.5"
             >
-              <Button
-                size="sm"
-                variant={actionConfig.variant}
-                onClick={handleStatusChange}
-                disabled={isTransitionDisabled}
-                className="h-9 px-4 text-xs rounded-xl gap-1.5"
-              >
-                {statusMutation.isPending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  actionConfig.icon
-                )}
-                {actionConfig.label}
-              </Button>
-            </div>
+              {statusMutation.isPending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                actionConfig.icon
+              )}
+              {actionConfig.label}
+            </Button>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

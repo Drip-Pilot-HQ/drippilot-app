@@ -11,7 +11,6 @@ import { CreateCampaignDialog } from "./CreateCampaignDialog";
 import { CampaignsSearch } from "./CampaignsSearch";
 import { CampaignsFilters } from "./CampaignsFilters";
 import { PaymentRefusedBanner } from "./PaymentRefusedBanner";
-import { QuietHoursCard } from "./quiet-hours/QuietHoursCard";
 import { Campaign, CampaignStatus } from "@/types/campaign";
 import { Button } from "@/components/branding/Button";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -91,7 +90,6 @@ export function CampaignsClient() {
 
       <div className="space-y-5">
         <PaymentRefusedBanner />
-        <QuietHoursCard />
 
         {/* Filters and Search */}
         <div className="flex flex-row gap-4">

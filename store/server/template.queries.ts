@@ -119,17 +119,6 @@ export function useTemplatesQuery(filters: SearchTemplatesDto = {}) {
   });
 }
 
-export function useTemplateQuery(id: string) {
-  return useQuery({
-    queryKey: templateKeys.detail(id),
-    queryFn: async () => {
-      const { data } = await apiClient.get<Template>(`/templates/${id}`);
-      return data;
-    },
-    enabled: !!id,
-  });
-}
-
 export function useCreateTemplateMutation() {
   const queryClient = useQueryClient();
   return useMutation({

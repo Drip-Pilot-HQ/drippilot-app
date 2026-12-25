@@ -5,7 +5,6 @@ import { Workflow } from "lucide-react";
 import { CampaignStep } from "@/types/campaign";
 import { TemplateChannel } from "@/types/template";
 import { Campaign } from "@/types/campaign";
-import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 import { StepCard } from "./StepCard";
 import { AddStepButton } from "./AddStepButton";
 import { StepCardSkeleton } from "../CampaignDetailSkeleton";
@@ -25,7 +24,6 @@ export function StepList({
   allowedChannels,
   onEditCampaign,
 }: StepListProps) {
-  const { isOwnerOrAdmin } = useWorkspaceRole();
   const [editingStepId, setEditingStepId] = useState<string | null>(null);
 
   if (isLoading) {
@@ -69,7 +67,6 @@ export function StepList({
                   isEditing={editingStepId === step.id}
                   onEditStart={() => setEditingStepId(step.id)}
                   onEditEnd={() => setEditingStepId(null)}
-                  isOwnerOrAdmin={isOwnerOrAdmin}
                   onEditCampaign={onEditCampaign}
                 />
               </div>
@@ -80,15 +77,13 @@ export function StepList({
         </div>
       )}
 
-      {isOwnerOrAdmin && (
-        <div className="w-full">
-          <AddStepButton
-            campaign={campaign}
-            allowedChannels={allowedChannels}
-            onEditCampaign={onEditCampaign}
-          />
-        </div>
-      )}
+      <div className="w-full">
+        <AddStepButton
+          campaign={campaign}
+          allowedChannels={allowedChannels}
+          onEditCampaign={onEditCampaign}
+        />
+      </div>
     </div>
   );
 }

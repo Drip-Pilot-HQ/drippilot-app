@@ -8,7 +8,6 @@ import {
   Edit2,
   Trash2,
   Loader2,
-  Moon,
   Send,
 } from "lucide-react";
 import {
@@ -19,11 +18,10 @@ import {
   Campaign,
 } from "@/types/campaign";
 import { TemplateChannel } from "@/types/template";
-import { findStepTimezone, waitsForMorning } from "@/lib/campaign-time";
+import { findStepTimezone } from "@/lib/campaign-time";
 import { cn } from "@/lib/utils";
 import { formatClock } from "@/lib/utils/clock";
 import { describeTimezone } from "@/lib/utils/time-zone";
-import { useSendingSettingsQuery } from "@/store/server/sending-settings.queries";
 import {
   useUpdateCampaignStepMutation,
   useDeleteCampaignStepMutation,
@@ -46,7 +44,6 @@ interface StepCardProps {
   isEditing: boolean;
   onEditStart: () => void;
   onEditEnd: () => void;
-  isOwnerOrAdmin: boolean;
   onEditCampaign: () => void;
 }
 
@@ -56,7 +53,6 @@ export function StepCard({
   isEditing,
   onEditStart,
   onEditEnd,
-  isOwnerOrAdmin,
   onEditCampaign,
 }: StepCardProps) {
   const updateMutation = useUpdateCampaignStepMutation(campaign.id);
@@ -152,7 +148,7 @@ export function StepCard({
             </span>
           </div>
 
-          {!isEditing && isOwnerOrAdmin && (
+          {!isEditing && (
             <div className="flex items-center gap-0.5 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button
                 onClick={onEditStart}
@@ -186,8 +182,9 @@ export function StepCard({
                 <ActionStepForm
                   campaign={campaign}
                   onEditCampaign={onEditCampaign}
-                  initialTemplateId={step.templateId}
-                  initialConfig={actionConfig}
+                  initialTemplate={template}
+                  // An old step can be without settings: it is still not a new step.
+                  initialConfig={actionConfig ?? {}}
                   allowedChannels={getAllowedChannels(campaign)}
                   isLoading={updateMutation.isPending}
                   onSave={handleUpdateAction}
@@ -302,7 +299,6 @@ interface SendTimeProps {
 
 /** The header of the page shows the time zone, so a step names it only when it is another one. */
 function SendTime({ campaign, config }: SendTimeProps) {
-  const { data: settings } = useSendingSettingsQuery();
   const timezone = findStepTimezone(campaign, config?.timezone);
 
   return (
@@ -311,15 +307,10 @@ function SendTime({ campaign, config }: SendTimeProps) {
         <Clock className="w-3 h-3 text-slate-500" aria-hidden="true" />
         {config?.sendAt ? formatClock(config.sendAt) : "Any time"}
         {config?.sendAt &&
-          timezone.source !== "campaign" &&
+          timezone.source === "step" &&
           `, ${describeTimezone(timezone.timezone)}`}
+        {config?.sendAt && timezone.source === "none" && ", workspace time"}
       </span>
-      {settings && waitsForMorning(config?.sendAt, timezone, settings) && (
-        <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 px-2.5 py-1 rounded-lg">
-          <Moon className="w-3 h-3" aria-hidden="true" />
-          Quiet hours: goes out after {formatClock(settings.quietHoursEnd)}
-        </span>
-      )}
     </div>
   );
 }
