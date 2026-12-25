@@ -8,6 +8,7 @@ import {
   useRemoveEnrolledLeadsMutation,
 } from "@/store/server/campaign.queries";
 import { useDebounce } from "@/lib/hooks/use-debounce";
+import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 import { toast } from "sonner";
 import { EnrollLeadsDrawer } from "./EnrollLeadsDrawer";
 
@@ -24,6 +25,7 @@ type SortField = "enrolledAt" | "name";
 type SortOrder = "asc" | "desc";
 
 export function LeadsEnrolledTab({ campaign }: LeadsEnrolledTabProps) {
+  const { isMember } = useWorkspaceRole();
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 500);
   const [page, setPage] = useState(1);
@@ -117,8 +119,10 @@ export function LeadsEnrolledTab({ campaign }: LeadsEnrolledTabProps) {
                 Enrolled Leads
               </h1>
             </div>
-            <p className="text-sm text-slate-400 font-medium">
-              Manage all leads currently active in your campaign sequence.
+            <p className="text-sm text-slate-500 font-medium">
+              {isMember
+                ? "Showing only leads assigned to you."
+                : "Manage all leads currently active in your campaign sequence."}
             </p>
           </div>
 

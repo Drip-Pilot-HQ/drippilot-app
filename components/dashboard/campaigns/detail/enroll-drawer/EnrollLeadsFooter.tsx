@@ -2,6 +2,7 @@
 
 import { CheckSquare, Users, Loader2 } from "lucide-react";
 import { Button } from "@/components/branding/Button";
+import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 
 interface EnrollLeadsFooterProps {
   selectedIdsCount: number;
@@ -20,6 +21,8 @@ export function EnrollLeadsFooter({
   onEnrollSelected,
   onEnrollAll,
 }: EnrollLeadsFooterProps) {
+  const { isMember } = useWorkspaceRole();
+
   return (
     <div className="px-6 py-4 border-t border-slate-100 space-y-3 shrink-0">
       <Button
@@ -47,7 +50,7 @@ export function EnrollLeadsFooter({
         ) : (
           <>
             <Users className="w-4 h-4 mr-2" />
-            Enroll All Workspace Leads
+            {isMember ? "Enroll All Your Leads" : "Enroll All Workspace Leads"}
           </>
         )}
       </Button>

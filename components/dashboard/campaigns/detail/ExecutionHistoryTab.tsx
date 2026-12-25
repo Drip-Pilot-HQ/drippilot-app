@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Clock } from "lucide-react";
 import { useExecutionLogsQuery } from "@/store/server/campaign.queries";
+import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 import { ExecutionLogTable } from "./execution-history/ExecutionLogTable";
 import { ExecutionLogPagination } from "./execution-history/ExecutionLogPagination";
 import { ExecutionLogStats } from "./execution-history/ExecutionLogStats";
@@ -12,6 +13,7 @@ interface ExecutionHistoryTabProps {
 }
 
 export function ExecutionHistoryTab({ campaignId }: ExecutionHistoryTabProps) {
+  const { isMember } = useWorkspaceRole();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(100);
 
@@ -34,8 +36,10 @@ export function ExecutionHistoryTab({ campaignId }: ExecutionHistoryTabProps) {
                 Execution History
               </h1>
             </div>
-            <p className="text-sm text-slate-400 font-medium">
-              Real-time audit trail of all campaign outreach activities.
+            <p className="text-sm text-slate-500 font-medium">
+              {isMember
+                ? "Showing only leads assigned to you."
+                : "Real-time audit trail of all campaign outreach activities."}
             </p>
           </div>
 

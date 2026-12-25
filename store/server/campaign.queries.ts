@@ -155,7 +155,7 @@ export const useDeleteCampaignStepMutation = (campaignId: string) => {
   })
 }
 
-export const useEnrolledLeadsQuery = (campaignId: string, query: GetEnrolledLeadsDto = {}, enabled = true) => {
+export const useEnrolledLeadsQuery = (campaignId: string, query: GetEnrolledLeadsDto = {}) => {
   return useQuery({
     queryKey: ['enrolled-leads', campaignId, query],
     queryFn: async () => {
@@ -165,7 +165,7 @@ export const useEnrolledLeadsQuery = (campaignId: string, query: GetEnrolledLead
       )
       return data
     },
-    enabled: !!campaignId && enabled,
+    enabled: !!campaignId,
   })
 }
 
@@ -230,7 +230,7 @@ export const useAssignCampaignMutation = () => {
   })
 }
 
-export const useExecutionLogsQuery = (campaignId: string, query: GetExecutionLogsDto = {}, enabled = true) => {
+export const useExecutionLogsQuery = (campaignId: string, query: GetExecutionLogsDto = {}) => {
   return useQuery({
     queryKey: ['execution-logs', campaignId, query],
     queryFn: async () => {
@@ -240,6 +240,6 @@ export const useExecutionLogsQuery = (campaignId: string, query: GetExecutionLog
       )
       return data
     },
-    enabled: !!campaignId && enabled,
+    enabled: !!campaignId,
   })
 }

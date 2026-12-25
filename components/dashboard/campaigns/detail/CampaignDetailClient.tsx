@@ -9,7 +9,6 @@ import {
   useEnrolledLeadsQuery,
   useExecutionLogsQuery,
 } from "@/store/server/campaign.queries";
-import { useWorkspaceRole } from "@/lib/hooks/use-workspace-role";
 import { CreateCampaignDialog } from "../CreateCampaignDialog";
 import { CampaignDetailHeader } from "./CampaignDetailHeader";
 import { StepList } from "./steps/StepList";
@@ -57,7 +56,6 @@ export function CampaignDetailClient({
 }: CampaignDetailClientProps) {
   const [activeTab, setActiveTab] = useState<Tab>("workflow");
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const { isOwnerOrAdmin } = useWorkspaceRole();
 
   const {
     data: campaign,
@@ -68,17 +66,16 @@ export function CampaignDetailClient({
   const { data: steps = [], isLoading: isStepsLoading } =
     useCampaignStepsQuery(campaignId);
 
-  const { data: enrolledLeadsResponse } = useEnrolledLeadsQuery(
-    campaignId,
-    { page: 1, limit: 500, search: undefined },
-    isOwnerOrAdmin,
-  );
+  const { data: enrolledLeadsResponse } = useEnrolledLeadsQuery(campaignId, {
+    page: 1,
+    limit: 500,
+    search: undefined,
+  });
 
-  const { data: executionLogsResponse } = useExecutionLogsQuery(
-    campaignId,
-    { page: 1, limit: 100 },
-    isOwnerOrAdmin,
-  );
+  const { data: executionLogsResponse } = useExecutionLogsQuery(campaignId, {
+    page: 1,
+    limit: 100,
+  });
 
   if (isCampaignLoading) {
     return <CampaignDetailSkeleton />;
@@ -118,10 +115,7 @@ export function CampaignDetailClient({
 
       <div className="border-b border-slate-200">
         <nav className="-mb-px flex gap-0 overflow-x-auto custom-scrollbar">
-          {TABS.filter(
-            (tab) =>
-              isOwnerOrAdmin || (tab.id !== "history" && tab.id !== "leads"),
-          ).map((tab) => (
+          {TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
@@ -197,10 +191,8 @@ export function CampaignDetailClient({
             />
           </div>
         )}
-        {activeTab === "leads" && isOwnerOrAdmin && (
-          <LeadsEnrolledTab campaign={campaign} />
-        )}
-        {activeTab === "history" && isOwnerOrAdmin && (
+        {activeTab === "leads" && <LeadsEnrolledTab campaign={campaign} />}
+        {activeTab === "history" && (
           <ExecutionHistoryTab campaignId={campaignId} />
         )}
       </div>
