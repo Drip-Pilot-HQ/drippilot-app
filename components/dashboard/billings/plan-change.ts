@@ -65,11 +65,11 @@ export function planEnd({ currentPeriodEnd }: SubscriptionStatus): string {
 
 /** What the end of a plan takes away, for the dialog and for the notice after it. */
 export const PLAN_END_CONSEQUENCES =
-  "When it ends, Drip Pilot deletes your campaigns and gives up your phone numbers and sender addresses. This cannot be undone. Your leads, templates and conversations stay.";
+  "When it ends, Drip Pilot pauses your campaigns and gives up your phone numbers and sender addresses, which cannot be undone. Your campaigns, leads, templates and conversations stay.";
 
 export function describeCancellation(subscription: SubscriptionStatus): string {
   const droppedChange = subscription.scheduledChange
     ? ", and your planned change is dropped"
     : "";
-  return `Your plan stays active until ${planEnd(subscription)}${droppedChange}. ${PLAN_END_CONSEQUENCES} If you resume before then, nothing is deleted.`;
+  return `Your plan stays active until ${planEnd(subscription)}${droppedChange}. ${PLAN_END_CONSEQUENCES} If you resume before then, nothing changes.`;
 }

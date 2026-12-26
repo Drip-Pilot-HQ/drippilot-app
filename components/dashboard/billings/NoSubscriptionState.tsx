@@ -169,9 +169,9 @@ export function NoSubscriptionState({
               {endedAt
                 ? `Your plan expired ${formatDistanceToNow(new Date(endedAt), { addSuffix: true })}. `
                 : ""}
-              Your leads, templates and conversations are still here. After you
-              choose a plan, you may need to set up campaigns, phone numbers and
-              sender addresses again.
+              Your campaigns, leads, templates and conversations are still here.
+              After you choose a plan, you may need a new phone number and
+              sender address before you can start your campaigns again.
             </p>
           </div>
         </div>

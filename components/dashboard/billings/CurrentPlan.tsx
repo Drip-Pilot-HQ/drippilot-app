@@ -138,8 +138,8 @@ export function CurrentPlan({ subscription }: CurrentPlanProps) {
             <p className="text-xs text-orange-700 font-medium mt-0.5">
               Active until{" "}
               <span className="font-bold">{planEnd(subscription)}</span>.{" "}
-              {PLAN_END_CONSEQUENCES} If you resume before then, nothing is
-              deleted.
+              {PLAN_END_CONSEQUENCES} If you resume before then, nothing
+              changes.
             </p>
           </div>
         </div>
