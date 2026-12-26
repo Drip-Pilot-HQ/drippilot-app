@@ -64,8 +64,9 @@ export interface Campaign {
   description?: string;
   emailBased: boolean;
   smsBased: boolean;
-  emailAliasId?: string;
-  phoneAliasId?: string;
+  /** Null: not chosen yet. The campaign needs it to start. */
+  emailAliasId: string | null;
+  phoneAliasId: string | null;
   /** Null: nobody chose one, or the steps have different ones. */
   timezone: string | null;
   assignedUserIds?: string[];
