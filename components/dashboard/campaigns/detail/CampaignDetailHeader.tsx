@@ -10,6 +10,7 @@ import {
   Pause,
   Settings2,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Campaign, CampaignStatus } from "@/types/campaign";
@@ -17,6 +18,7 @@ import { useUpdateCampaignStatusMutation } from "@/store/server/campaign.queries
 import { Button } from "@/components/branding/Button";
 import { useNow } from "@/lib/hooks/use-now";
 import { cn } from "@/lib/utils";
+import { missingSenders } from "@/lib/utils/campaign-senders";
 import { describeTimezone, timeIn } from "@/lib/utils/time-zone";
 
 interface CampaignDetailHeaderProps {
@@ -80,20 +82,17 @@ export function CampaignDetailHeader({
 
   const statusConfig = STATUS_CONFIG[campaign.status];
   const actionConfig = getActionConfig(campaign.status);
+  const missing = missingSenders(campaign);
+  const isStart = actionConfig.nextStatus === CampaignStatus.ACTIVE;
+  const isNotReady = isStart && (stepsCount === 0 || missing.length > 0);
 
   const handleStatusChange = async () => {
-    if (actionConfig.nextStatus === CampaignStatus.ACTIVE && stepsCount === 0) {
-      return;
-    }
+    if (isNotReady) return;
     await statusMutation.mutateAsync({
       id: campaign.id,
       status: { status: actionConfig.nextStatus },
     });
   };
-
-  const isTransitionDisabled =
-    statusMutation.isPending ||
-    (actionConfig.nextStatus === CampaignStatus.ACTIVE && stepsCount === 0);
 
   return (
     <div className="space-y-4">
@@ -169,8 +168,7 @@ export function CampaignDetailHeader({
 
           <div
             title={
-              stepsCount === 0 &&
-              actionConfig.nextStatus === CampaignStatus.ACTIVE
+              isStart && stepsCount === 0
                 ? "Add steps to your workflow before activating"
                 : undefined
             }
@@ -180,7 +178,7 @@ export function CampaignDetailHeader({
               size="sm"
               variant={actionConfig.variant}
               onClick={handleStatusChange}
-              disabled={isTransitionDisabled}
+              disabled={statusMutation.isPending || isNotReady}
               className="h-9 px-4 text-xs rounded-xl gap-1.5"
             >
               {statusMutation.isPending ? (
@@ -193,6 +191,25 @@ export function CampaignDetailHeader({
           </div>
         </div>
       </div>
+
+      {missing.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
+          <AlertCircle
+            className="w-4 h-4 text-amber-600 shrink-0"
+            aria-hidden="true"
+          />
+          <p className="flex-1 min-w-48 text-sm font-medium text-amber-900 text-pretty">
+            Choose {missing.join(" and ")} before you start this campaign.
+          </p>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="px-3 h-8 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            Choose now
+          </button>
+        </div>
+      )}
     </div>
   );
 }

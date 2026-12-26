@@ -23,7 +23,12 @@ import {
 } from "@/config/billing.config";
 import type { SubscriptionStatus } from "@/types/billings";
 import { toast } from "sonner";
-import { formatDate } from "./plan-change";
+import {
+  describeCancellation,
+  formatDate,
+  PLAN_END_CONSEQUENCES,
+  planEnd,
+} from "./plan-change";
 import { ScheduledChangeNotice } from "./ScheduledChangeNotice";
 
 interface CurrentPlanProps {
@@ -53,9 +58,7 @@ export function CurrentPlan({ subscription }: CurrentPlanProps) {
   const handleCancel = async () => {
     const ok = await confirm({
       title: "Cancel Subscription",
-      description: subscription.scheduledChange
-        ? "Your subscription stays active until the end of the current billing period, and your planned change is dropped. You can resume anytime before it expires."
-        : "Your subscription stays active until the end of the current billing period. You can resume anytime before it expires.",
+      description: describeCancellation(subscription),
       confirmLabel: "Yes, Cancel",
       cancelLabel: "Keep Subscription",
       variant: "danger",
@@ -129,15 +132,14 @@ export function CurrentPlan({ subscription }: CurrentPlanProps) {
         <div className="flex items-start gap-3 bg-orange-50 border border-orange-100 rounded-2xl p-4">
           <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-orange-700">
+            <p className="text-sm font-bold text-orange-800">
               Subscription Canceling
             </p>
-            <p className="text-xs text-orange-600 font-medium mt-0.5">
+            <p className="text-xs text-orange-700 font-medium mt-0.5">
               Active until{" "}
-              <span className="font-bold">
-                {formatDate(subscription.currentPeriodEnd)}
-              </span>
-              . Resume before this date to keep your plan.
+              <span className="font-bold">{planEnd(subscription)}</span>.{" "}
+              {PLAN_END_CONSEQUENCES} If you resume before then, nothing
+              changes.
             </p>
           </div>
         </div>

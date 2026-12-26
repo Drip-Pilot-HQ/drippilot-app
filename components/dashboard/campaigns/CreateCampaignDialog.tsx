@@ -41,8 +41,8 @@ export function CreateCampaignDialog({
         description: editCampaign.description || "",
         emailBased: editCampaign.emailBased,
         smsBased: editCampaign.smsBased,
-        emailAliasId: editCampaign.emailAliasId,
-        phoneAliasId: editCampaign.phoneAliasId,
+        emailAliasId: editCampaign.emailAliasId ?? undefined,
+        phoneAliasId: editCampaign.phoneAliasId ?? undefined,
         timezone: editCampaign.timezone ?? undefined,
       };
     }
@@ -65,8 +65,6 @@ export function CreateCampaignDialog({
   const isFormValid =
     formData.name.trim().length > 0 &&
     (formData.emailBased === true || formData.smsBased === true) &&
-    (!formData.emailBased || !!formData.emailAliasId) &&
-    (!formData.smsBased || !!formData.phoneAliasId) &&
     (!!editCampaign || !!timezone);
 
   const toggleEmail = () => {
@@ -97,16 +95,6 @@ export function CreateCampaignDialog({
 
     if (!formData.emailBased && !formData.smsBased) {
       toast.error("Select at least one channel — Email or SMS");
-      return;
-    }
-
-    if (formData.emailBased && !formData.emailAliasId) {
-      toast.error("Select an email sender asset for this campaign");
-      return;
-    }
-
-    if (formData.smsBased && !formData.phoneAliasId) {
-      toast.error("Select a phone number asset for this campaign");
       return;
     }
 
@@ -282,6 +270,11 @@ export function CreateCampaignDialog({
               }
               disabled={isLoadingEmailAliases}
             />
+            <SenderHelp
+              isChosen={!!formData.emailAliasId}
+              hasNone={emailAliases?.length === 0}
+              sender="sender address"
+            />
           </div>
         )}
 
@@ -303,6 +296,11 @@ export function CreateCampaignDialog({
                 })) || []
               }
               disabled={isLoadingPhoneNumbers}
+            />
+            <SenderHelp
+              isChosen={!!formData.phoneAliasId}
+              hasNone={phoneNumbers?.length === 0}
+              sender="phone number"
             />
           </div>
         )}
@@ -335,6 +333,23 @@ export function CreateCampaignDialog({
         </div>
       </form>
     </Modal>
+  );
+}
+
+interface SenderHelpProps {
+  isChosen: boolean;
+  hasNone: boolean;
+  sender: string;
+}
+
+function SenderHelp({ isChosen, hasNone, sender }: SenderHelpProps) {
+  if (isChosen) return null;
+  return (
+    <p className="px-1 text-xs font-medium text-slate-500 text-pretty">
+      {hasNone
+        ? `You have no ${sender} yet. You can add one under Assets later, before you start the campaign.`
+        : "You can choose it later, before you start the campaign."}
+    </p>
   );
 }
 

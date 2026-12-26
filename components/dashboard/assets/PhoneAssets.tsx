@@ -43,7 +43,7 @@ export function PhoneAssets() {
   const handleRelease = async (number: PhoneNumber) => {
     const isConfirmed = await confirm({
       title: "Release Number",
-      description: `Are you sure you want to release "${number.phoneNumber}"? You will lost access to this line and all active SMS sequences will stop.`,
+      description: `Are you sure you want to release "${number.phoneNumber}"? You cannot get it back. Drafts and paused campaigns that use it need a new number before they can start. A running campaign has to be paused first.`,
       confirmLabel: "Release Line",
       variant: "danger",
     });

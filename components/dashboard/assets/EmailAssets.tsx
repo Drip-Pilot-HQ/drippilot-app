@@ -44,7 +44,7 @@ export function EmailAssets() {
   const handleDelete = async (alias: EmailAlias) => {
     const isConfirmed = await confirm({
       title: "Remove Alias",
-      description: `Are you sure you want to delete "${alias.emailAlias}"? You will no longer be able to send from this address.`,
+      description: `Are you sure you want to delete "${alias.emailAlias}"? You will no longer be able to send from this address. Drafts and paused campaigns that use it need a new address before they can start. A running campaign has to be paused first.`,
       confirmLabel: "Delete Alias",
       variant: "danger",
     });
