@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { Bot, User, Zap } from "lucide-react";
+import { AlertCircle, Bot, User, Zap } from "lucide-react";
 import { OutreachMessage } from "@/types/outreach";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -131,6 +131,12 @@ export const MessageBubble = memo(function MessageBubble({
             {format(new Date(message.createdAt), "h:mm a")}
           </p>
         </div>
+        {message.failedAt && (
+          <p className="flex items-center justify-end gap-1 mt-1 mr-1 text-xs font-semibold text-red-600">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            Not sent. No credits were used.
+          </p>
+        )}
       </div>
       <div
         className={cn(
