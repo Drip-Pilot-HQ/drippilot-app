@@ -31,6 +31,8 @@ export interface OutreachMessage {
   direction: OutreachDirection
   providerMessageId: string | null
   createdAt: string
+  /** Only in a message that could not be sent. */
+  failedAt?: string
 }
 
 export interface LostThread {
