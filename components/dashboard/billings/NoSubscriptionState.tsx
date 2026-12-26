@@ -169,8 +169,9 @@ export function NoSubscriptionState({
               {endedAt
                 ? `Your plan expired ${formatDistanceToNow(new Date(endedAt), { addSuffix: true })}. `
                 : ""}
-              Choose a plan below to reactivate your account and restore full
-              access.
+              Your leads, templates and conversations are still here. After you
+              choose a plan, you may need to set up campaigns, phone numbers and
+              sender addresses again.
             </p>
           </div>
         </div>
