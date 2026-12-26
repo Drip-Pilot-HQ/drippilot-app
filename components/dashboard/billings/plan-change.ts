@@ -55,3 +55,21 @@ export function describeChange(
     : "when your current period ends";
   return `${next} starts ${start}, for ${priceText(target)}. Until then you keep ${current} and pay nothing extra. Credits you have left stay yours, and you can take this change back before that date.`;
 }
+
+/** The date, or words for it when it is not known. */
+export function planEnd({ currentPeriodEnd }: SubscriptionStatus): string {
+  return currentPeriodEnd
+    ? formatDate(currentPeriodEnd)
+    : "the end of the current billing period";
+}
+
+/** What the end of a plan takes away, for the dialog and for the notice after it. */
+export const PLAN_END_CONSEQUENCES =
+  "When it ends, Drip Pilot pauses your campaigns and gives up your phone numbers and sender addresses, which cannot be undone. Your campaigns, leads, templates and conversations stay.";
+
+export function describeCancellation(subscription: SubscriptionStatus): string {
+  const droppedChange = subscription.scheduledChange
+    ? ", and your planned change is dropped"
+    : "";
+  return `Your plan stays active until ${planEnd(subscription)}${droppedChange}. ${PLAN_END_CONSEQUENCES} If you resume before then, nothing changes.`;
+}

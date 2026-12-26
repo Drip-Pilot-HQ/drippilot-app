@@ -51,11 +51,7 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
 
   const generateMutation = useGenerateAiCampaignMutation();
 
-  const isConfigValid =
-    name.trim().length > 0 &&
-    ((channel === CampaignChannel.EMAIL && !!emailAliasId) ||
-      (channel === CampaignChannel.SMS && !!phoneAliasId) ||
-      (channel === CampaignChannel.BOTH && !!emailAliasId && !!phoneAliasId));
+  const isConfigValid = name.trim().length > 0;
 
   // Auto-resize textarea
   useEffect(() => {
@@ -71,7 +67,7 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
       return;
     }
     if (!isConfigValid) {
-      toast.error("Please complete all required configuration settings.");
+      toast.error("Please give the campaign a name.");
       setShowConfig(true);
       return;
     }
@@ -148,7 +144,7 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
                 <span className="hidden sm:inline truncate max-w-[120px] sm:max-w-none">
                   {name ? name : "Configuration"}
                 </span>
-                {(!name || !emailAliasId) && (
+                {!isConfigValid && (
                   <span className="absolute top-0 right-0 sm:static sm:ml-1 w-2.5 h-2.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 animate-pulse shrink-0 border-2 border-white sm:border-0" />
                 )}
               </button>
@@ -313,8 +309,11 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
             channel === CampaignChannel.BOTH) && (
             <div className="space-y-2 animate-in fade-in zoom-in-95 duration-300">
               <label className="text-sm font-semibold text-slate-700 px-1 flex justify-between items-center">
-                <span>
-                  Email Sender <span className="text-rose-500">*</span>
+                <span className="flex items-center gap-2">
+                  Email Sender{" "}
+                  <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                    Optional
+                  </span>
                 </span>
                 {isLoadingEmail && (
                   <span className="animate-pulse text-xs text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">
@@ -334,6 +333,7 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
                 }
                 disabled={isLoadingEmail}
               />
+              {!emailAliasId && <SenderHelp />}
             </div>
           )}
 
@@ -341,8 +341,11 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
             channel === CampaignChannel.BOTH) && (
             <div className="space-y-2 animate-in fade-in zoom-in-95 duration-300">
               <label className="text-sm font-semibold text-slate-700 px-1 flex justify-between items-center">
-                <span>
-                  SMS Sender <span className="text-rose-500">*</span>
+                <span className="flex items-center gap-2">
+                  SMS Sender{" "}
+                  <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                    Optional
+                  </span>
                 </span>
                 {isLoadingPhone && (
                   <span className="animate-pulse text-xs text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">
@@ -362,6 +365,7 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
                 }
                 disabled={isLoadingPhone}
               />
+              {!phoneAliasId && <SenderHelp />}
             </div>
           )}
 
@@ -497,5 +501,13 @@ export function AiGenerator({ onJobStarted }: AiGeneratorProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+function SenderHelp() {
+  return (
+    <p className="text-xs text-slate-500 px-1 leading-relaxed">
+      You can choose it later, before you start the campaign.
+    </p>
   );
 }
