@@ -23,6 +23,8 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
 
   return (
     <button
+      type="button"
+      aria-label={label ? `Copy ${label}` : "Copy"}
       onClick={handleCopy}
       className={cn(
         "flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all duration-200 shrink-0 cursor-pointer",

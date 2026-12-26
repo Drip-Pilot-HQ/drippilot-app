@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { X, Mail, User, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { EmailAlias } from "@/types/assets";
+import type { EmailAlias, SendingDomain } from "@/types/assets";
 import {
   useCreateEmailAliasMutation,
   useUpdateEmailAliasMutation,
@@ -15,13 +15,20 @@ interface EmailAliasDialogProps {
   isOpen: boolean;
   onClose: () => void;
   editAlias?: EmailAlias | null;
+  /** The verified domain of the workspace. New addresses are created on it. */
+  ownDomain?: SendingDomain;
 }
+
+const SHARED_DOMAIN = "drippilot.com";
 
 export function EmailAliasDialog({
   isOpen,
   onClose,
   editAlias,
+  ownDomain,
 }: EmailAliasDialogProps) {
+  const domain =
+    editAlias?.emailAlias.split("@")[1] ?? ownDomain?.name ?? SHARED_DOMAIN;
   const [aliasInput, setAliasInput] = useState(() =>
     editAlias ? editAlias.emailAlias.split("@")[0] : "",
   );
@@ -43,8 +50,8 @@ export function EmailAliasDialog({
 
     const finalAlias = aliasInput.trim();
     if (finalAlias.includes("@")) {
-      if (!finalAlias.endsWith("@drippilot.com")) {
-        toast.error("Email alias must use the @drippilot.com domain");
+      if (!finalAlias.endsWith(`@${domain}`)) {
+        toast.error(`Email alias must use the @${domain} domain`);
         return;
       }
     }
@@ -61,6 +68,7 @@ export function EmailAliasDialog({
         await createMutation.mutateAsync({
           emailAlias: finalAlias,
           senderName,
+          sendingDomainId: ownDomain?.id,
         });
       }
       onClose();
@@ -129,7 +137,7 @@ export function EmailAliasDialog({
                     aliasInput.split("@")[0] ||
                     "hello"}
                   &rdquo; &lt;{aliasInput.split("@")[0] || "hello"}
-                  @drippilot.com&gt;
+                  @{domain}&gt;
                 </span>
               </p>
             </div>
@@ -152,8 +160,8 @@ export function EmailAliasDialog({
                 />
                 {!hasDomain && (
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
-                    <span className="text-slate-400 font-bold text-sm">
-                      @drippilot.com
+                    <span className="text-slate-400 font-bold text-sm max-w-36 truncate">
+                      @{domain}
                     </span>
                   </div>
                 )}
